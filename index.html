@@ -90,7 +90,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:28px 16px 8
 .closebtn{float:right;width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--cream);font-size:16px}
 .chatfab{position:fixed;right:16px;bottom:16px;transition:bottom .25s ease;z-index:75;background:linear-gradient(135deg,#a855c7,var(--acai));border:1px solid var(--gold);color:#fff;border-radius:99px;padding:13px 18px;font-weight:800;display:flex;gap:9px;align-items:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .chatfab svg{width:20px;height:20px}
-.chatfab.hide{display:none}
+.chatfab.hide{bottom:80px}
 .cartbar.show+.chatfab{bottom:80px}
 .chatpanel{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:auto;background:#1e1130;border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
 .chathead{display:flex;gap:12px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
@@ -585,7 +585,112 @@ function findItem(raw){
   if(s>score){score=s;best=it;}}
  return score>=4?best:null;}
 function itemLine(it){return it.name+" a partir de "+fmt(it.price);}
-function answer(raw){
+/* Memória de conversa: o chat entende contexto, não só palavra-chave.
+   Endereço dito pelo cliente é guardado e reaproveitado no fechamento. */
+const chatMem={name:null,street:null,number:null,comp:null,bairro:null,bairroRaw:null,
+ lastTopic:null,lastExplain:null,lastAnswer:null,lastItem:null,awaiting:null};
+function memReply(topic,explain,text){
+ chatMem.lastTopic=topic;if(explain)chatMem.lastExplain=explain;chatMem.lastAnswer=text;return text;}
+function findBairroIn(q){
+ return BAIRROS.find(b=>q.includes(" "+b[0]+" "))||null;}
+function titleStreet(type,name){
+ const t=norm(type).replace(".","");
+ const label={rua:"Rua",avenida:"Avenida",av:"Avenida",travessa:"Travessa",trav:"Travessa",
+  alameda:"Alameda",estrada:"Estrada",beco:"Beco",rodovia:"Rodovia"}[t]||"Rua";
+ return label+" "+name.trim().replace(/\s+/g," ");}
+function parseAddress(raw,q,has){
+ const bairro=findBairroIn(q);
+ let street=null,number=null,comp=null;
+ const compM=raw.match(/\b(apto|apartamento|casa|bloco|fundos)\s*([0-9]+[a-z]?)?/i);
+ if(compM&&has("apto","apartamento","bloco","fundos"))comp=(compM[1]+" "+(compM[2]||"")).trim();
+ const typeRe="(rua|avenida|av\\.?|travessa|trav\\.?|alameda|estrada|beco|rodovia)";
+ let m=raw.match(new RegExp("\\b"+typeRe+"\\s+([A-Za-zÀ-ÖØ-öø-ÿ0-9.' ]+?)(?:\\s*,\\s*|\\s+(?:n[ºo°.]?|numero|número|num\\.?)\\s*|\\s+)(\\d{1,6})\\b","i"));
+ if(!m)m=raw.match(new RegExp("\\b"+typeRe+"\\s+([A-Za-zÀ-ÖØ-öø-ÿ.' ]+?)(?:\\s*,.*)?$","i"));
+ if(m){
+  let name=m[2].trim().replace(/\s+/g," ");
+  /* tira bairro e palavras de ligação que grudaram no nome da rua */
+  if(bairro){const bn=norm(name);const i=bn.lastIndexOf(" "+bairro[0]);
+   if(i>0)name=name.slice(0,i).trim();}
+  name=name.replace(/\s+(bairro|no|na|em|numero|número)$/i,"").trim();
+  const stopName=["da loja","de voces","de vocês","aqui","ai","aí","dela","dele"];
+  if(name.length>=3&&!stopName.includes(norm(name))){
+   street=titleStreet(m[1],name);number=m[3]||null;}}
+ if(!street){
+  /* endereço sem "rua": "Maurício Cardoso, 15" depois de falar de tele */
+  const bare=raw.trim().match(/^([A-Za-zÀ-ÖØ-öø-ÿ.' ]{4,}?)[,\s]+(\d{1,6})$/);
+  const ctx=chatMem.awaiting==="endereco"||chatMem.awaiting==="bairro"||
+   chatMem.lastTopic==="tele"||has("moro","minha casa","meu endereco","entrega","tele");
+  if(bare&&ctx&&!findItem(raw)){street=bare[1].trim().replace(/\s+/g," ");number=bare[2];}}
+ return {street,number,comp,bairro};}
+function fillCheckoutFromMem(){
+ try{
+  if(typeof document==="undefined"||!document.getElementById)return;
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v;};
+  set("custName",chatMem.name);set("custStreet",chatMem.street);
+  set("custNumber",chatMem.number);set("custComp",chatMem.comp);
+  if(chatMem.bairro)set("custBairro",chatMem.bairro[1]);
+  else if(chatMem.bairroRaw)set("custBairro","Outro bairro de Alvorada");
+  if(typeof setMode==="function"&&(chatMem.street||chatMem.bairro))setMode("entrega");
+  else if(typeof updateCheckout==="function")updateCheckout();
+ }catch(e){}}
+function addressLabel(){
+ let s=chatMem.street||"";
+ if(chatMem.number)s+=(s?", ":"")+chatMem.number;
+ if(chatMem.comp)s+=" — "+chatMem.comp;
+ if(chatMem.bairro)s+=(s?", ":"")+chatMem.bairro[1];
+ else if(chatMem.bairroRaw)s+=(s?", ":"")+chatMem.bairroRaw;
+ return s;}
+function teleKnownText(){
+ if(chatMem.bairro)return "a tele pra "+chatMem.bairro[1]+" aparece "+fmt(chatMem.bairro[2])+" aqui na prévia";
+ if(chatMem.bairroRaw)return "a tele pra "+chatMem.bairroRaw+" a loja confirma no fechamento, porque esse bairro não tá na tabela demonstrativa da prévia";
+ return null;}
+function cartInvite(){
+ const n=typeof cartCount==="function"?cartCount():0;
+ if(n>0){let t="Tua sacola tá em "+fmt(cartTotal());
+  if(chatMem.bairro)t+=" + tele de "+fmt(chatMem.bairro[2])+" = "+fmt(cartTotal()+chatMem.bairro[2]);
+  return t+". Quer adicionar mais alguma coisa ou já fecho contigo?";}
+ return "O que tu vai pedir? Posso te passar os mais pedidos ou tu já sabe o que quer.";}
+function explainLast(){
+ const t=chatMem.lastTopic;
+ if(t==="tele"||t==="endereco_cliente"){
+  if(chatMem.street&&!chatMem.bairro&&!chatMem.bairroRaw)
+   return memReply("tele",chatMem.lastExplain,
+    "Quis dizer assim: já anotei teu endereço ("+addressLabel()+"), mas a tele muda conforme o bairro — por isso perguntei. Me diz o bairro que eu já te passo o valor na hora.");
+  if(chatMem.bairro)
+   return memReply("tele",chatMem.lastExplain,
+    "Explicando melhor: "+teleKnownText()+", com prazo de 50min a 1h30 e sem pedido mínimo. Teu endereço já ficou guardado pro fechamento, não precisa repetir. "+cartInvite());
+  return memReply("tele",chatMem.lastExplain,
+   "Quis dizer que a tele não tem valor fixo: ela depende do bairro da entrega. Me passa rua, número e bairro que eu te digo quanto fica, sem tu precisar montar o pedido antes.");}
+ if(chatMem.lastExplain)
+  return memReply(t,chatMem.lastExplain,"Explicando melhor: "+chatMem.lastExplain);
+ return memReply("confuso",null,
+  "Boa pergunta — me diz o que ficou confuso que eu explico de outro jeito. Posso falar de preço, tele, horário, pagamento ou montar teu pedido.");}
+function topicExplain(topic,q,it){
+ switch(topic){
+  case "tele":return "a tele é calculada pelo bairro do teu endereço e entra no total no fechamento; o prazo é de 50min a 1h30 e não tem pedido mínimo.";
+  case "pagamento":return "tu escolhe no fechamento como pagar: Pix, cartão de crédito ou débito (Visa, Master, Elo e Hiper, com parcelas no crédito) ou dinheiro com campo de troco.";
+  case "horario":return hoursText();
+  case "endereco_loja":return "a Magnus fica na Rua Hipica, 1085, na Vila Tupã, em Alvorada/RS — dá pra retirar lá ou pedir pra entrega.";
+  case "item":return it?("o "+it.name+" sai a partir de "+fmt(it.price)+". "+it.desc):null;
+  case "cardapio":return "o cardápio tem 10 xis, kits, 4 dogs, fritas, açaí de 300 a 700ml e bebidas, tudo com preço à vista aqui na página.";
+  case "pedido":return "tu escolhe os itens, coloca na sacola, informa o endereço pra calcular a tele e escolhe Pix, cartão ou dinheiro. Nesta prévia é demonstração; na loja valendo, o pedido chega organizado no WhatsApp da Magnus.";
+  case "fora_cardapio":return "esse item não tá no cardápio da Magnus — o forte aqui é xis prensado, dog e açaí. Se quiser, te indico o mais perto do que tu tá com vontade.";
+  case "reclamacao":return "problema com pedido quem resolve é a equipe da loja no WhatsApp, com teu nome e o que aconteceu. Por aqui eu adianto preço, tele e a montagem da sacola.";
+  default:return null;}}
+function inferTopic(q,it){
+ if(has2(q,"reclamacao","atrasou","atrasado","veio errado","faltou"))return "reclamacao";
+ if(has2(q,"tele","entrega","entregam","delivery","frete","taxa","motoboy"))return "tele";
+ if(has2(q,"pix","cartao","dinheiro","troco","pagamento","bandeira","parcela","quantas vezes"))return "pagamento";
+ if(has2(q,"horario","aberto","abre","fecha","funciona","amanha","domingo","quinta"))return "horario";
+ if(has2(q,"onde","endereco","fica","como chegar","retirar","retirada"))return "endereco_loja";
+ if(has2(q,"pizza","hamburguer","sushi","pastel","sorvete","frozen","coracao","fanta","esfiha","lasanha"))return "fora_cardapio";
+ if(has2(q,"cardapio","menu","opcoes","sabores","o que tem"))return "cardapio";
+ if(has2(q,"quero pedir","como peco","como pedir","fechar","finalizar","comprar"))return "pedido";
+ if(it)return "item";
+ return chatMem.lastTopic;}
+function has2(q,...ps){return ps.some(p=>q.includes(" "+p+" "));}
+
+function answerCore(raw){
  const q=" "+norm(raw).replace(/[^a-z0-9]+/g," ").trim()+" ";
  const has=(...ps)=>ps.some(p=>q.includes(" "+p+" "));
  const words=q.trim()?q.trim().split(" "):[];
@@ -752,6 +857,127 @@ function answer(raw){
   "Esse eu não achei no cardápio da Magnus. Me diz de outro jeito — xis, dog, açaí, kit ou bebida — que eu te passo o preço na hora. Ou pergunta da tele e do horário.",
   "Hmm, esse item não tá na nossa lista. O que a gente tem de sobra é xis prensado, dog e açaí. Qual desses te interessa?",
   "Não encontrei isso aqui. Se me disser o que tu tá com vontade de comer, eu indico o item mais perto do cardápio — e também respondo tele, horário e pagamento."]);
+}
+function answer(raw){
+ const q=" "+norm(raw).replace(/[^a-z0-9]+/g," ").trim()+" ";
+ const has=(...ps)=>ps.some(p=>q.includes(" "+p+" "));
+ const words=q.trim()?q.trim().split(" "):[];
+ const it=findItem(raw);
+ if(it)chatMem.lastItem=it;
+ /* nome do cliente */
+ const nameM=raw.match(/(?:meu nome [eé]|me chamo|pode me chamar de|sou o|sou a)\s+([A-Za-zÀ-ÖØ-öø-ÿ]{2,})/i);
+ if(nameM&&!["cliente","da","de","do","um","uma"].includes(norm(nameM[1]))){
+  chatMem.name=nameM[1].charAt(0).toUpperCase()+nameM[1].slice(1);fillCheckoutFromMem();
+  if(words.length<=6)
+   return memReply(chatMem.lastTopic||"saudacao",chatMem.lastExplain,
+    "Prazer, "+chatMem.name+"! Já anotei teu nome pro pedido. "+(chatMem.street?"Teu endereço também tá guardado ("+addressLabel()+"). ":"")+"O que tu vai pedir hoje?");}
+ /* quem é você / é IA? — honestidade, sem fingir humano */
+ if(has("ia","robo","bot","inteligencia artificial","atendimento automatico","atendimento automatizado","pessoa de verdade","humano de verdade","quem e voce","quem e vc","teu nome","seu nome","voce e real","e de verdade"))
+  return memReply("ia","sou o atendimento automático da Magnus aqui na página: respondo na hora preço, tele, horário e monto teu pedido na sacola. Pra falar com a equipe da loja, é pelo WhatsApp deles.",
+   pick("ia",[
+    "Sou sim 😄 Sou o atendimento automático da Magnus aqui na página — respondo na hora preço, tele, horário e monto teu pedido na sacola, sem tu esperar ninguém. Se precisar da equipe da loja, é pelo WhatsApp deles. Quer que eu te ajude a montar o pedido?",
+    "Isso mesmo: sou o atendimento da Magnus funcionando aqui no cardápio, respondendo na hora mesmo fora do horário da chapa. Preço, tele, horário e sacola eu resolvo na hora; a equipe da loja atende pelo WhatsApp. Por onde começamos?"]));
+ /* falar com humano */
+ if(has("atendente","humano","humana","falar com alguem","falar com uma pessoa","pessoa real","gerente","dono da loja","falar com a loja","falar com voces","telefone da loja","numero do whatsapp"))
+  return memReply("humano","pra falar com a equipe da Magnus é pelo WhatsApp da loja (no Instagram, @magnusacaielanches). Por aqui eu resolvo preço, tele, horário e monto a sacola pra adiantar.",
+   pick("humano",[
+    "Pra falar com a equipe da Magnus, chama a loja no WhatsApp — é lá que eles atendem pessoalmente (no Instagram é @magnusacaielanches). Por aqui eu já resolvo preço, tele, horário e monto tua sacola pra adiantar. Quer adiantar comigo?",
+    "Entendo! Atendimento com a equipe é pelo WhatsApp da loja. Enquanto isso, eu consigo te passar preço, tele e deixar o pedido montado aqui, pra quando tu chamar eles já ir tudo organizado. Bora?"]));
+ /* como assim / não entendi: explica o anterior, com contexto */
+ if(has("como assim","nao entendi","nao compreendi","explica melhor","explica de novo","o que voce quis dizer","que quer dizer","como e isso")||(words.length===1&&["que","como","hein"].includes(words[0])&&chatMem.lastTopic))
+  return explainLast();
+ /* total da sacola */
+ if(has("tudo","total")&&has("quanto","qual","fica","ficou","deu","sai")||has("quanto deu","quanto ficou","valor total")){
+  const n=typeof cartCount==="function"?cartCount():0;
+  if(n===0)return memReply("pedido",topicExplain("pedido",q,null),
+   "Tua sacola tá vazia por enquanto, então o total é R$ 0,00. Me diz o que tu quer pedir que eu monto e já te passo o valor com a tele.");
+  let t="Tua sacola tá em "+fmt(cartTotal());
+  if(chatMem.bairro)t+=" + tele pra "+chatMem.bairro[1]+" de "+fmt(chatMem.bairro[2])+" = "+fmt(cartTotal()+chatMem.bairro[2])+" no total";
+  else if(chatMem.bairroRaw)t+=" + a tele pra "+chatMem.bairroRaw+", que a loja confirma no fechamento";
+  else t+=" — a tele entra conforme o bairro; me passa teu endereço que eu fecho a conta";
+  return memReply("pedido","o total é a sacola mais a tele do teu bairro; no fechamento tu confere tudo antes de enviar.",
+   t+". Quer adicionar mais alguma coisa ou já fecho contigo?");}
+ /* endereço da loja citado pelo cliente: confirma, não guarda como dele */
+ if(/rua hipica/.test(norm(raw))&&raw.includes("1085")&&!has("moro","minha casa","meu endereco","entrega pra","tele pra"))
+  return memReply("endereco_loja",topicExplain("endereco_loja",q,null),
+   "Isso mesmo! A Magnus fica na Rua Hipica, 1085, na Vila Tupã, em Alvorada/RS. Dá pra retirar lá ou pedir pra entrega. Quer montar o pedido?");
+ /* endereço / bairro do cliente */
+ const addr=parseAddress(raw,q,has);
+ const storeQuestion=has("onde fica","endereco da loja","endereco de voces","onde voces ficam","onde fica a loja","qual o endereco","endereco ai","rua da loja")&&
+  !has("moro","minha","meu endereco","entrega pra","tele pra","entregar");
+ const customerMarker=has("moro","minha casa","meu endereco","entrega","tele","entregar","entregam")||
+  chatMem.awaiting==="bairro"||chatMem.awaiting==="endereco"||chatMem.lastTopic==="tele";
+ if(!storeQuestion&&(addr.street&&(addr.number||customerMarker))){
+  chatMem.street=addr.street;if(addr.number)chatMem.number=addr.number;
+  if(addr.comp)chatMem.comp=addr.comp;
+  if(addr.bairro){chatMem.bairro=addr.bairro;chatMem.bairroRaw=null;}
+  fillCheckoutFromMem();
+  const wantsOrder=has("quero","manda","coloca","adiciona","pede")&&it&&!has("quero saber","quero ver");
+  let added="";
+  if(wantsOrder){addCart(it.id);added=" Já coloquei "+it.name+" na tua sacola ("+fmt(cartTotal())+").";}
+  if((chatMem.bairro||chatMem.bairroRaw)&&!chatMem.number){
+   chatMem.awaiting="endereco";
+   return memReply("endereco_cliente","anotei tua rua e bairro ("+addressLabel()+") e "+teleKnownText()+"; falta o número da casa pra entrega.",
+    "Anotado: "+addressLabel()+". Pra aí, "+teleKnownText()+". Só me diz o número da casa que o endereço fica completo no fechamento.");}
+  if(chatMem.bairro||chatMem.bairroRaw){
+   chatMem.awaiting=null;
+   return memReply("endereco_cliente","teu endereço ficou guardado ("+addressLabel()+") e "+teleKnownText()+".",
+    "Anotado teu endereço: "+addressLabel()+". "+(teleKnownText()?"Pra aí, "+teleKnownText()+", prazo de 50min a 1h30 e sem pedido mínimo.":"")+
+    " Já deixei preenchido no fechamento pra tu não repetir."+added+" "+cartInvite());}
+  chatMem.awaiting="bairro";
+  return memReply("endereco_cliente","anotei teu endereço ("+addressLabel()+"); falta o bairro pra calcular a tele, porque o valor muda conforme o bairro.",
+   "Anotado: "+addressLabel()+"."+added+(chatMem.number?" Só me diz o bairro que eu já te passo quanto fica a tele pra aí.":" Me diz o número da casa e o bairro que eu já te passo quanto fica a tele pra aí."));}
+ if(!storeQuestion&&addr.bairro&&(chatMem.awaiting==="bairro"||words.length<=5||has("tele","entrega","taxa","quanto","pra","para","moro","bairro"))){
+  chatMem.bairro=addr.bairro;chatMem.bairroRaw=null;
+  if(chatMem.street&&!chatMem.number){const nm=raw.match(/\b(\d{1,6})\b/);if(nm)chatMem.number=nm[1];}
+  chatMem.awaiting=chatMem.street&&chatMem.number?null:"endereco";
+  fillCheckoutFromMem();
+  if(chatMem.street)
+   return memReply("endereco_cliente","teu endereço ficou guardado ("+addressLabel()+") e "+teleKnownText()+".",
+    "Perfeito: "+addressLabel()+". Pra aí, "+teleKnownText()+", prazo de 50min a 1h30 e sem pedido mínimo. Já deixei tudo preenchido no fechamento. "+cartInvite());
+  return memReply("endereco_cliente","anotei teu bairro ("+addr.bairro[1]+") e "+teleKnownText()+"; falta rua e número pra deixar o endereço pronto.",
+   "Anotado o bairro: "+addr.bairro[1]+". Pra lá, "+teleKnownText()+", prazo de 50min a 1h30 e sem pedido mínimo. Me passa rua e número que eu deixo o endereço pronto no fechamento — ou já monta o pedido na sacola.");}
+ if(/^\d{1,6}$/.test(raw.trim())&&chatMem.street&&!chatMem.number){
+  chatMem.number=raw.trim();fillCheckoutFromMem();
+  if(chatMem.bairro||chatMem.bairroRaw){chatMem.awaiting=null;
+   return memReply("endereco_cliente","teu endereço ficou guardado ("+addressLabel()+") e "+teleKnownText()+".",
+    "Perfeito: "+addressLabel()+". Pra aí, "+teleKnownText()+", prazo de 50min a 1h30. Já deixei preenchido no fechamento. "+cartInvite());}
+  chatMem.awaiting="bairro";
+  return memReply("endereco_cliente","anotei teu endereço ("+addressLabel()+"); falta o bairro pra calcular a tele.",
+   "Anotado: "+addressLabel()+". Agora só o bairro pra eu te passar quanto fica a tele.");}
+ if(chatMem.awaiting==="bairro"&&words.length>=1&&words.length<=5&&!it&&
+    !has("tele","entrega","quanto","preco","horario","pix","cartao","aberto","cardapio")){
+  /* bairro fora da lista conhecida: guarda sem inventar taxa */
+  chatMem.bairroRaw=raw.trim().replace(/[.!?]+$/,"");chatMem.bairro=null;chatMem.awaiting=null;
+  fillCheckoutFromMem();
+  return memReply("endereco_cliente","anotei teu endereço ("+addressLabel()+"); como "+chatMem.bairroRaw+" não tá na tabela demonstrativa da prévia, a tele a loja confirma no fechamento.",
+   "Anotado: "+addressLabel()+". Esse bairro não tá na tabela demonstrativa aqui da prévia, então a tele a loja confirma contigo no fechamento pelo WhatsApp — teu endereço já ficou guardado. "+cartInvite());}
+ /* tele com endereço/bairro já conhecidos: não pergunta de novo */
+ if(has("tele","entrega","entregam","delivery","frete","taxa")&&has("quanto","preco","valor","custa","taxa","frete","aqui","pra mim")&&!has("demora","prazo","tempo","chega")){
+  if(chatMem.bairro||chatMem.bairroRaw)
+   return memReply("tele","teu endereço tá guardado ("+addressLabel()+") e "+teleKnownText()+".",
+    "Pra "+(chatMem.street?addressLabel():chatMem.bairro?chatMem.bairro[1]:chatMem.bairroRaw)+", "+teleKnownText()+", prazo de 50min a 1h30 e sem pedido mínimo. "+cartInvite());
+  if(chatMem.street){chatMem.awaiting="bairro";
+   return memReply("tele","anotei teu endereço ("+addressLabel()+"); falta o bairro pra calcular a tele.",
+    "Teu endereço eu já tenho: "+addressLabel()+". Só falta o bairro pra eu te dizer o valor exato da tele — qual é?");}}
+ /* confirmação curta depois de oferta de item */
+ if(words.length<=4&&has("sim","quero","pode","coloca","manda","esse mesmo","esse","isso","bora","fechou")&&
+    chatMem.lastItem&&chatMem.lastTopic==="item"&&!has("quero saber","quero ver","quero pedir")){
+  const li=chatMem.lastItem;addCart(li.id);
+  return memReply("pedido","coloquei "+li.name+" na tua sacola; no fechamento tu confere endereço, tele e pagamento.",
+   "Pronto, coloquei "+li.name+" na tua sacola (total "+fmt(cartTotal())+")."+(chatMem.bairro?" Com a tele pra "+chatMem.bairro[1]+" ("+fmt(chatMem.bairro[2])+"), fica "+fmt(cartTotal()+chatMem.bairro[2])+".":"")+" Quer mais alguma coisa ou já fecho contigo?");}
+ /* saudação no começo da conversa (boa noite não é tchau) */
+ if(words.length<=3&&has("boa noite","boa tarde","bom dia","oi","ola","opa")&&!chatMem.lastTopic)
+  return memReply("saudacao",null,
+   pick("saudacao",[
+    "Oi"+(chatMem.name?", "+chatMem.name:"")+"! Que bom te ver por aqui. Posso te passar preço, tele, horário e montar teu pedido. O que tu tá pensando em pedir hoje?",
+    "Opa, bem-vindo à Magnus! Me diz o que tu quer saber — preço, tele, horário — ou já me fala o pedido que eu monto a sacola."]));
+ const r=answerCore(raw);
+ const topic=inferTopic(q,it);
+ chatMem.lastTopic=topic;chatMem.lastAnswer=r;
+ const ex=topicExplain(topic,q,it);if(ex)chatMem.lastExplain=ex;
+ if(topic==="tele"&&!chatMem.street&&!chatMem.bairro)chatMem.awaiting="endereco";
+ return r;
 }
 /* chat-logic:end */
 
