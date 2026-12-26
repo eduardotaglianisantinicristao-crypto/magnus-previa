@@ -107,6 +107,45 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:28px 16px 8
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:92px;z-index:90;background:#2a1844;border:1px solid var(--gold);color:var(--cream);padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .reveal{opacity:0;transform:translateY(14px);transition:.45s ease}.reveal.in{opacity:1;transform:none}
+.steps{display:flex;gap:6px;margin:6px 0 16px}
+.steps span{flex:1;text-align:center;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--muted);background:rgba(247,238,252,.05);border:1px solid rgba(245,185,33,.14);border-radius:99px;padding:7px 4px}
+.steps span.on{color:#2a1602;background:linear-gradient(90deg,var(--gold),var(--gold2));border-color:transparent}
+.fsec{margin-top:20px}
+.fsec h4{font-family:Fraunces,serif;font-size:18px;margin-bottom:4px}
+.fsec .hint{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button,.paycard{border:1px solid var(--line);background:rgba(247,238,252,.05);color:var(--cream);border-radius:16px;padding:14px;font-weight:800;text-align:left}
+.seg button small,.paycard small{display:block;color:var(--muted);font-weight:600;font-size:12px;margin-top:2px}
+.seg button.on,.paycard.on{border-color:var(--gold);background:rgba(245,185,33,.13);box-shadow:0 0 0 1px var(--gold) inset}
+.fgrid{display:grid;grid-template-columns:1fr 110px;gap:10px;margin-top:10px}
+.fgrid .full{grid-column:1/-1}
+.field label{display:block;font-size:12px;font-weight:800;color:var(--gold2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;background:rgba(247,238,252,.06);border:1px solid var(--line);border-radius:14px;color:var(--cream);font:inherit;padding:13px 14px;outline:0}
+.field select option{color:#1e1130}
+.field textarea{resize:vertical;min-height:64px}
+.telebox{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.4);border-radius:16px;padding:14px 16px;margin-top:12px;font-weight:700}
+.telebox b{color:#7bf0a8;font-size:17px;white-space:nowrap}
+.telebox small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.paygrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:520px){.paygrid{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr 96px}}
+.paydetail{margin-top:12px;background:rgba(247,238,252,.04);border:1px solid rgba(245,185,33,.16);border-radius:16px;padding:14px}
+.paydetail p{color:var(--muted);font-size:13.5px}
+.brands{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.brands span{border:1px solid var(--line);border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;background:rgba(247,238,252,.06)}
+.sumrows{margin-top:8px}
+.sumrows div{display:flex;justify-content:space-between;padding:7px 0;color:var(--muted);font-weight:600}
+.sumrows div b{color:var(--cream)}
+.sumrows .grand{border-top:1px solid var(--line);margin-top:6px;padding-top:13px;font-size:18px;color:var(--cream);font-weight:800}
+.sumrows .grand b{color:var(--gold2)}
+.checkout{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#2a1602;margin-top:14px}
+.checkout:disabled{opacity:.45;cursor:not-allowed}
+.err{display:none;background:rgba(255,90,90,.13);border:1px solid rgba(255,120,120,.5);color:#ffc4c4;border-radius:14px;padding:12px 14px;font-weight:700;font-size:13.5px;margin-top:12px}
+.err.show{display:block}
+.summary{display:none;margin-top:16px;background:rgba(37,211,102,.09);border:1px solid rgba(37,211,102,.45);border-radius:18px;padding:18px}
+.summary.show{display:block}
+.summary h4{font-family:Fraunces,serif;font-size:19px;margin-bottom:8px}
+.summary p{color:#e9dcf5;font-size:14px;margin:5px 0}
+.summary .demo{color:var(--gold2);font-weight:800}
 </style></head><body>
 <div class="marquee"><span>Xis prensado &nbsp;•&nbsp; Monte seu açaí &nbsp;•&nbsp; Kits pra família toda &nbsp;•&nbsp; Vila Tupã — Alvorada/RS &nbsp;•&nbsp; Xis prensado &nbsp;•&nbsp; Monte seu açaí &nbsp;•&nbsp; Kits pra família toda &nbsp;•&nbsp; Vila Tupã — Alvorada/RS &nbsp;•&nbsp;</span></div>
 <header><div class="hwrap">
@@ -155,7 +194,8 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:28px 16px 8
 <h2>A Magnus</h2>
 <p><b>Endereço:</b> Rua Hipica, 1085 — Vila Tupã, Alvorada/RS</p>
 <p><b>Horário:</b> segunda, terça, quarta, sexta e sábado, das 19h às 23h59</p>
-<p><b>Entrega:</b> 50min a 1h30, sem pedido mínimo. Taxa conforme o bairro — confirma no atendimento.</p>
+<p><b>Entrega:</b> 50min a 1h30, sem pedido mínimo. A tele calcula pelo endereço no fechamento.</p>
+<p><b>Pagamento:</b> Pix, cartão de crédito ou débito (Visa, Mastercard, Elo e Hiper) e dinheiro com troco.</p>
 <p><b>Instagram:</b> @magnusacaielanches</p>
 <a class="mapbtn" href="https://www.google.com/maps/search/?api=1&query=Magnus+A%C3%A7a%C3%AD+e+Lanches+Rua+Hipica+1085+Alvorada+RS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>Como chegar</a>
 </section>
@@ -167,11 +207,99 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:28px 16px 8
 
 <div class="sheet" id="cartSheet"><div class="panel">
 <button class="closebtn" data-close="cartSheet">✕</button>
-<h3>Tua sacola</h3><p class="sub">Confere os itens — o pedido chega organizado pra loja.</p>
+<h3>Fechar pedido</h3><p class="sub">Sacola, endereço com tele calculada e pagamento — do começo ao fim. <b>Prévia:</b> demonstração, nenhum pedido é enviado.</p>
+<div class="steps"><span class="on">1 • Sacola</span><span>2 • Endereço e tele</span><span>3 • Pagamento</span><span>4 • Resumo</span></div>
 <div id="cartItems"></div>
-<div class="total"><span>Total</span><span id="cartTotal">R$ 0,00</span></div>
-<p class="note">Taxa de entrega conforme o bairro, confirmada pela loja. Nesta prévia o fechamento do pedido está desativado.</p>
-<button class="checkout" id="checkoutBtn">Finalizar pedido — desativado na prévia</button>
+
+<section class="fsec" id="deliverySec">
+<h4>Entrega ou retirada?</h4><p class="hint">Entrega em 50min a 1h30, sem pedido mínimo.</p>
+<div class="seg">
+<button type="button" id="modeEntrega" class="on" onclick="setMode('entrega')">Entrega<small>Tele calculada pelo endereço</small></button>
+<button type="button" id="modeRetirada" onclick="setMode('retirada')">Retirada<small>Rua Hipica, 1085 — Vila Tupã</small></button>
+</div>
+<div id="addressFields">
+<div class="fgrid">
+<div class="field full"><label for="custName">Teu nome</label><input id="custName" placeholder="Ex.: Eduardo" autocomplete="name"></div>
+<div class="field"><label for="custStreet">Rua</label><input id="custStreet" placeholder="Ex.: Rua Porto Alegre" autocomplete="street-address"></div>
+<div class="field"><label for="custNumber">Número</label><input id="custNumber" placeholder="Ex.: 123" inputmode="numeric"></div>
+<div class="field full"><label for="custBairro">Bairro</label>
+<select id="custBairro">
+<option value="">Escolhe o bairro pra calcular a tele</option>
+<option value="Vila Tupã">Vila Tupã</option>
+<option value="Maria Regina">Maria Regina</option>
+<option value="Americana">Americana</option>
+<option value="Formoza">Formoza</option>
+<option value="Umbu">Umbu</option>
+<option value="São José">São José</option>
+<option value="Piratini">Piratini</option>
+<option value="Stella Maris">Stella Maris</option>
+<option value="Tijuca">Tijuca</option>
+<option value="Salomé">Salomé</option>
+<option value="Aparecida">Aparecida</option>
+<option value="Intersul">Intersul</option>
+<option value="Jardim Algarve">Jardim Algarve</option>
+<option value="Nova Alvorada">Nova Alvorada</option>
+<option value="Passo do Feijó">Passo do Feijó</option>
+<option value="Bela Vista">Bela Vista</option>
+<option value="Centro">Centro</option>
+<option value="Outro bairro de Alvorada">Outro bairro de Alvorada</option>
+<option value="Fora de Alvorada">Fora de Alvorada</option>
+</select></div>
+<div class="field"><label for="custComp">Complemento</label><input id="custComp" placeholder="Casa, apto..."></div>
+<div class="field"><label for="custRef">Referência</label><input id="custRef" placeholder="Perto de..."></div>
+</div>
+<div class="telebox"><span>Tele<span id="teleHint"><small>Escolhe o bairro que a tele calcula na hora.</small></span></span><b id="teleValue">—</b></div>
+<p class="note">Valores de tele demonstrativos nesta prévia — a tabela oficial da loja entra na versão final.</p>
+</div>
+</section>
+
+<section class="fsec">
+<h4>Como tu vai pagar?</h4><p class="hint">Pix, cartão ou dinheiro — tu escolhe.</p>
+<div class="paygrid">
+<button type="button" class="paycard on" id="payPix" onclick="setPay('pix')">Pix<small>Aprovação na hora</small></button>
+<button type="button" class="paycard" id="payCartao" onclick="setPay('cartao')">Cartão<small>Crédito ou débito</small></button>
+<button type="button" class="paycard" id="payDinheiro" onclick="setPay('dinheiro')">Dinheiro<small>Com troco</small></button>
+</div>
+<div class="paydetail" id="payDetailPix">
+<p>Tu recebe a chave Pix da loja no fechamento pelo WhatsApp e manda o comprovante por lá. Sem taxa extra.</p>
+</div>
+<div class="paydetail" id="payDetailCartao" style="display:none">
+<p>Bandeiras aceitas:</p>
+<div class="brands"><span>Visa</span><span>Mastercard</span><span>Elo</span><span>Hiper</span></div>
+<div class="fgrid">
+<div class="field"><label for="cardType">Tipo</label>
+<select id="cardType"><option value="credito">Crédito</option><option value="debito">Débito</option></select></div>
+<div class="field"><label for="cardBrand">Bandeira</label>
+<select id="cardBrand"><option>Visa</option><option>Mastercard</option><option>Elo</option><option>Hiper</option></select></div>
+<div class="field full" id="parcelasField"><label for="cardParcelas">Em quantas vezes?</label>
+<select id="cardParcelas"></select></div>
+</div>
+<p class="note">Parcelas e condições confirmadas pela loja na versão final.</p>
+</div>
+<div class="paydetail" id="payDetailDinheiro" style="display:none">
+<div class="field"><label for="trocoPara">Troco pra quanto?</label>
+<input id="trocoPara" type="number" min="0" step="1" inputmode="decimal" placeholder="Ex.: 100"></div>
+<p id="trocoHint" style="margin-top:10px">Se não precisar de troco, deixa vazio.</p>
+</div>
+</section>
+
+<section class="fsec">
+<h4>Observação</h4>
+<div class="field"><textarea id="orderObs" placeholder="Ex.: xis sem cebola, açaí sem granola..."></textarea></div>
+</section>
+
+<section class="fsec">
+<h4>Resumo</h4>
+<div class="sumrows">
+<div><span>Itens</span><b id="sumItems">R$ 0,00</b></div>
+<div><span id="sumTeleLabel">Tele</span><b id="sumTele">—</b></div>
+<div class="grand"><span>Total</span><b id="sumTotal">R$ 0,00</b></div>
+</div>
+<div class="err" id="checkoutErr"></div>
+<button class="checkout" id="checkoutBtn">Finalizar pedido</button>
+<p class="note">Prévia de demonstração: ao finalizar, tu vê o resumo completo. Nenhum pedido é enviado e nenhum pagamento é processado.</p>
+<div class="summary" id="orderSummary"></div>
+</section>
 </div></div>
 
 <div class="sheet" id="chatSheet"><div class="chatpanel">
@@ -179,7 +307,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:28px 16px 8
 <div class="hsp"></div><button class="closebtn" data-close="chatSheet">✕</button></div>
 <div class="msgs" id="msgs"></div>
 <div class="quick" id="quick"></div>
-<div class="chatin"><input id="chatInput" placeholder="Pergunta preço, item, entrega..."><button id="chatSend">Enviar</button></div>
+<div class="chatin"><input id="chatInput" placeholder="Pergunta tele, horário, preço, pix..."><button id="chatSend">Enviar</button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -273,13 +401,104 @@ function syncCart(){
   <div class="qty"><button onclick="setQty(${id},-1)">−</button><b>${q}</b><button onclick="setQty(${id},1)">+</button></div>
   <b>${fmt(it.price*q)}</b></div>`;}).join("")
  :`<p class="note">Sacola vazia por enquanto. Escolhe um xis, um dog ou um açaí aí no cardápio.</p>`;
- document.getElementById("cartTotal").textContent=fmt(cartTotal());}
+ if(typeof updateCheckout==="function")updateCheckout();}
 function openSheet(id){document.getElementById(id).classList.add("open");}
 document.getElementById("cartBtn").onclick=()=>openSheet("cartSheet");
 document.getElementById("cartBar").onclick=()=>openSheet("cartSheet");
-document.getElementById("checkoutBtn").onclick=()=>toast("Nesta prévia o fechamento está desativado — na loja valendo, o pedido chega organizado no WhatsApp da Magnus.");
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).classList.remove("open"));
 document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.classList.remove("open");}));
+/* Fechamento demonstrativo: endereço -> tele -> pagamento -> resumo.
+   Taxas por bairro são demonstrativas nesta prévia; a tabela oficial
+   da loja entra na versão final (registrado no guia). */
+const TELE_FEES={"Vila Tupã":5,"Maria Regina":6,"Americana":7,"Formoza":7,"Umbu":8,"São José":8,"Piratini":8,"Stella Maris":9,"Tijuca":9,"Salomé":9,"Aparecida":9,"Intersul":10,"Jardim Algarve":10,"Nova Alvorada":10,"Passo do Feijó":10,"Bela Vista":11,"Centro":11,"Outro bairro de Alvorada":12};
+let checkoutMode="entrega",payMethod="pix";
+function teleFee(){if(checkoutMode==="retirada")return 0;
+ const b=document.getElementById("custBairro").value;
+ return Object.prototype.hasOwnProperty.call(TELE_FEES,b)?TELE_FEES[b]:null;}
+function grandTotal(){const t=teleFee();return cartTotal()+(t===null?0:t);}
+function setMode(m){checkoutMode=m;
+ document.getElementById("modeEntrega").classList.toggle("on",m==="entrega");
+ document.getElementById("modeRetirada").classList.toggle("on",m==="retirada");
+ document.getElementById("addressFields").style.display=m==="entrega"?"block":"none";
+ updateCheckout();}
+function setPay(p){payMethod=p;
+ for(const [id,key] of [["payPix","pix"],["payCartao","cartao"],["payDinheiro","dinheiro"]])
+  document.getElementById(id).classList.toggle("on",key===p);
+ document.getElementById("payDetailPix").style.display=p==="pix"?"block":"none";
+ document.getElementById("payDetailCartao").style.display=p==="cartao"?"block":"none";
+ document.getElementById("payDetailDinheiro").style.display=p==="dinheiro"?"block":"none";
+ updateCheckout();}
+function updateParcelas(){
+ const sel=document.getElementById("cardParcelas"),total=grandTotal();
+ const debito=document.getElementById("cardType").value==="debito";
+ document.getElementById("parcelasField").style.display=debito?"none":"block";
+ const prev=sel.value;
+ sel.innerHTML=[1,2,3].map(n=>`<option value="${n}">${n}x de ${fmt(total/n)}${n===1?" (à vista no crédito)":""}</option>`).join("");
+ if([...sel.options].some(o=>o.value===prev))sel.value=prev;}
+function updateCheckout(){
+ const fee=teleFee(),sub=cartTotal(),total=grandTotal();
+ const bairro=document.getElementById("custBairro").value;
+ document.getElementById("teleValue").textContent=checkoutMode==="retirada"?"Retirada":fee===null?"—":fmt(fee);
+ document.getElementById("teleHint").innerHTML="<small>"+(checkoutMode==="retirada"?"Sem tele: retira na Rua Hipica, 1085.":fee===null?(bairro==="Fora de Alvorada"?"Fora de Alvorada a loja confirma a tele no WhatsApp.":"Escolhe o bairro que a tele calcula na hora."):"Pra "+bairro+", entrega em 50min a 1h30.")+"</small>";
+ document.getElementById("sumItems").textContent=fmt(sub);
+ document.getElementById("sumTeleLabel").textContent=checkoutMode==="retirada"?"Retirada na loja":"Tele"+(bairro?" — "+bairro:"");
+ document.getElementById("sumTele").textContent=checkoutMode==="retirada"?"Grátis":fee===null?"a calcular":fmt(fee);
+ document.getElementById("sumTotal").textContent=fmt(total)+(fee===null&&checkoutMode==="entrega"?" + tele":"");
+ document.getElementById("checkoutBtn").disabled=cartCount()===0;
+ updateParcelas();
+ const trocoEl=document.getElementById("trocoPara"),hint=document.getElementById("trocoHint");
+ const trocoPara=parseFloat(trocoEl.value);
+ if(payMethod==="dinheiro"&&trocoPara>0)
+  hint.textContent=trocoPara>=total?"Troco de "+fmt(trocoPara-total)+" pra ti.":"Esse valor é menor que o total de "+fmt(total)+".";
+ else hint.textContent="Se não precisar de troco, deixa vazio.";}
+["custName","custStreet","custNumber","custBairro","custComp","custRef","cardType","cardBrand","cardParcelas","trocoPara"].forEach(id=>{
+ document.getElementById(id).addEventListener("input",updateCheckout);
+ document.getElementById(id).addEventListener("change",updateCheckout);});
+function paySummary(){
+ const total=grandTotal();
+ if(payMethod==="pix")return "Pix de "+fmt(total)+" — chave enviada no fechamento pelo WhatsApp";
+ if(payMethod==="cartao"){
+  const tipo=document.getElementById("cardType").value,brand=document.getElementById("cardBrand").value;
+  if(tipo==="debito")return "Cartão de débito "+brand+" — "+fmt(total);
+  const n=parseInt(document.getElementById("cardParcelas").value,10)||1;
+  return "Cartão de crédito "+brand+" em "+n+"x de "+fmt(total/n);}
+ const trocoPara=parseFloat(document.getElementById("trocoPara").value);
+ return "Dinheiro — "+fmt(total)+(trocoPara>total?", troco pra "+fmt(trocoPara)+" (volta "+fmt(trocoPara-total)+")":", sem troco");}
+function finishOrder(){
+ const err=document.getElementById("checkoutErr"),box=document.getElementById("orderSummary");
+ const fail=m=>{err.textContent=m;err.classList.add("show");box.classList.remove("show");err.scrollIntoView({behavior:"smooth",block:"center"});};
+ err.classList.remove("show");
+ if(cartCount()===0)return fail("Tua sacola tá vazia — escolhe um item do cardápio primeiro.");
+ const name=document.getElementById("custName").value.trim();
+ if(!name)return fail("Me diz teu nome pra identificar o pedido.");
+ let destino="";
+ if(checkoutMode==="entrega"){
+  const rua=document.getElementById("custStreet").value.trim(),num=document.getElementById("custNumber").value.trim(),
+        bairro=document.getElementById("custBairro").value,comp=document.getElementById("custComp").value.trim(),
+        ref=document.getElementById("custRef").value.trim();
+  if(!rua||!num)return fail("Coloca rua e número pra calcular a tele e entregar certinho.");
+  if(!bairro)return fail("Escolhe o bairro pra calcular a tele.");
+  destino=rua+", "+num+(comp?" — "+comp:"")+", "+bairro+", Alvorada/RS"+(ref?" (referência: "+ref+")":"");
+ }else destino="Retirada na loja — Rua Hipica, 1085, Vila Tupã, Alvorada/RS";
+ if(payMethod==="dinheiro"){
+  const trocoPara=parseFloat(document.getElementById("trocoPara").value);
+  if(trocoPara>0&&trocoPara<grandTotal())return fail("O troco pra "+fmt(trocoPara)+" é menor que o total de "+fmt(grandTotal())+". Ajusta aí.");}
+ const items=Object.entries(cart).map(([id,q])=>{const it=ITEMS.find(i=>i.id==id);
+  return q+"x "+it.name+" — "+fmt(it.price*q);}).join("<br>");
+ const fee=teleFee(),obs=document.getElementById("orderObs").value.trim();
+ const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+ box.innerHTML=`<h4>Pedido montado, ${esc(name.split(" ")[0])}! 🍔</h4>
+ <p>${items}</p>
+ <p><b>Entrega:</b> ${esc(destino)}</p>
+ <p><b>Tele:</b> ${checkoutMode==="retirada"?"retirada, sem tele":fee===null?"a confirmar com a loja (fora de Alvorada)":fmt(fee)+" — prazo de 50min a 1h30"}</p>
+ <p><b>Pagamento:</b> ${paySummary()}</p>
+ ${obs?`<p><b>Observação:</b> ${esc(obs)}</p>`:""}
+ <p><b>Total:</b> ${fmt(grandTotal())}${fee===null&&checkoutMode==="entrega"?" + tele a confirmar":""}</p>
+ <p class="demo">Prévia de demonstração: nenhum pedido foi enviado e nenhum pagamento foi processado. Na loja valendo, esse resumo chega organizado no WhatsApp da Magnus.</p>`;
+ box.classList.add("show");
+ box.scrollIntoView({behavior:"smooth",block:"center"});}
+document.getElementById("checkoutBtn").onclick=finishOrder;
+
 const dots=document.getElementById("dotsMenu");
 document.getElementById("dotsBtn").onclick=e=>{e.stopPropagation();dots.classList.toggle("open");};
 document.addEventListener("click",()=>dots.classList.remove("open"));
@@ -287,7 +506,7 @@ document.addEventListener("click",()=>dots.classList.remove("open"));
 /* Atendimento */
 const msgs=document.getElementById("msgs");
 function say(text,me){const d=document.createElement("div");d.className="msg "+(me?"me":"bot");d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;}
-const QUICK=["Quanto é o xis carne?","Tem açaí de quê tamanho?","Qual o horário?","Vocês entregam?","Tem kit pra família?"];
+const QUICK=["Quanto fica a tele?","Tá aberto agora?","Quanto é o xis misto?","Aceita pix?","Tem kit pra família?","Tem açaí de quê tamanho?"];
 document.getElementById("quick").innerHTML=QUICK.map(q=>`<button onclick="ask('${q}')">${q}</button>`).join("");
 let greeted=false;
 function openChat(){openSheet("chatSheet");
@@ -295,45 +514,246 @@ function openChat(){openSheet("chatSheet");
   say((h>=18?"Boa noite":h>=12?"Boa tarde":"Bom dia")+"! Sou o atendimento da Magnus. Posso te passar preço, montar teu pedido e tirar dúvida de entrega. O que tu tá pensando em pedir hoje?");}}
 document.getElementById("chatFab").onclick=openChat;
 document.getElementById("menuChat").onclick=e=>{e.preventDefault();openChat();};
-function findItem(q){
- const words=norm(q).split(/\W+/).filter(w=>w.length>2);
+/* chat-logic:start */
+const chatCounts={};
+function pick(key,arr){chatCounts[key]=(chatCounts[key]||0)+1;return arr[(chatCounts[key]-1)%arr.length];}
+const OPEN_DAYS=[1,2,3,5,6];
+const DAY_NAMES=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+function openStatus(offset){
+ const now=new Date();now.setDate(now.getDate()+(offset||0));
+ const d=now.getDay(),mins=now.getHours()*60+now.getMinutes();
+ const isDay=OPEN_DAYS.includes(d);
+ let next=d;do{next=(next+1)%7;}while(!OPEN_DAYS.includes(next));
+ return {day:d,isDay,open:isDay&&mins>=19*60,before:isDay&&mins<19*60,nextName:DAY_NAMES[next]};}
+function hoursText(){
+ return "A gente abre às 19h e vai até 23h59, na segunda, terça, quarta, sexta e sábado. Quinta e domingo a chapa descansa.";}
+function statusText(){
+ const s=openStatus(0);
+ if(s.open)return "Tá aberto sim! Hoje a chapa vai até 23h59. Quer montar o pedido?";
+ if(s.before)return "Ainda não abriu: hoje a Magnus abre às 19h e vai até 23h59. Já quer deixar o pedido montado na sacola?";
+ return "Hoje a Magnus tá fechada. A chapa volta "+(s.nextName==="sábado"||s.nextName==="domingo"?"no ":"na ")+s.nextName+", às 19h. "+hoursText();}
+const BAIRROS=[["maria regina","Maria Regina",6],["vila tupa","Vila Tupã",5],["americana","Americana",7],["formoza","Formoza",7],["umbu","Umbu",8],["jardim algarve","Jardim Algarve",10],["sao jose","São José",8],["piratini","Piratini",8],["stella maris","Stella Maris",9],["tijuca","Tijuca",9],["salome","Salomé",9],["aparecida","Aparecida",9],["intersul","Intersul",10],["nova alvorada","Nova Alvorada",10],["passo do feijo","Passo do Feijó",10],["bela vista","Bela Vista",11],["centro","Centro",11]];
+function findAlias(q,has){
+ const byId=id=>ITEMS.find(i=>i.id===id);
+ if(has("sem palavras"))return byId(10);
+ if(has("misto","3 sabores","tres sabores"))return byId(9);
+ if(has("portuguesa","lanhado"))return byId(8);
+ if(has("acebolado"))return byId(6);
+ if(has("fritas dentro","batata dentro","fritas no xis"))return byId(5);
+ if(has("catupiry","catupiri"))return byId(3);
+ if(has("kit")||has("combo")){
+  if(/(kit|combo) (4|quatro)/.test(q)||has("4 xis","quatro xis"))return byId(15);
+  if(/(kit|combo) (3|tres)/.test(q)||has("3 xis","tres xis"))return byId(14);
+  if(/(kit|combo) (2|dois)/.test(q)&&has("coca","600"))return byId(13);
+  if(/(kit|combo) (1|um)/.test(q)||has("xis carne mais coca","xis mais coca lata"))return byId(12);
+  if(has("dois xis","2 xis"))return byId(11);}
+ if(has("acai")){
+  if(has("300","300ml"))return byId(21);
+  if(has("500","500ml"))return byId(22);
+  if(has("700","700ml"))return byId(23);}
+ if(has("dog","cachorro quente","salsicha")){
+  if(has("bacon"))return byId(18);
+  if(has("calabresa"))return byId(19);
+  if(has("2 salsichas","duas salsichas","2 salsicha"))return byId(17);
+  if(has("1 salsicha","uma salsicha"))return byId(16);}
+ if(has("coca","coca cola")){
+  if(has("zero")&&has("2l","2 litros","dois litros"))return byId(28);
+  if(has("zero"))return byId(25);
+  if(has("2l","2 litros","dois litros","garrafa grande"))return byId(27);
+  if(has("600","600ml"))return byId(26);
+  if(has("lata","350","350ml"))return byId(24);}
+ if(has("fruki","guarana"))return byId(29);
+ if(has("budweiser","bud","cerveja"))return byId(30);
+ if(has("agua com gas"))return byId(31);
+ if(has("agua","agua mineral","agua sem gas"))return byId(32);
+ if(has("fritas","batata frita","porcao de fritas"))return byId(20);
+ if(has("bacon"))return byId(7);
+ if(has("calabresa"))return byId(4);
+ if(has("frango","galinha"))return byId(2);
+ if(has("carne","bife"))return byId(1);
+ return null;}
+function findItem(raw){
+ const q=" "+norm(raw).replace(/[^a-z0-9]+/g," ").replace(/ sem (cebola|alface|tomate|milho|ervilha|ketchup|mostarda|ovo|queijo|mucarela|maionese|bacon|calabresa|pimentao)( |$)/g," ").trim()+" ";
+ const has=(...ps)=>ps.some(p=>q.includes(" "+p+" "));
+ const alias=findAlias(q,has);if(alias)return alias;
+ const stop=new Set(["quanto","preco","valor","custa","quero","manda","tem","xis","para","pra","com","sem","uma","umas","uns","que","qual","voces","aqui","isso","esse","essa","mais","pode","posso","fazer","pedir","pedido"]);
+ const words=q.trim().split(" ").filter(w=>w.length>2&&!stop.has(w));
  let best=null,score=0;
- for(const it of ITEMS){const hay=norm(it.name+" "+(it.keys||""));
-  let s=0;for(const w of words)if(hay.includes(w))s+=w.length;
+ for(const it of ITEMS){const hay=" "+norm(it.name+" "+(it.keys||"")).replace(/[^a-z0-9]+/g," ")+" ";
+  let s=0;for(const w of words)if(hay.includes(" "+w+" "))s+=w.length;
   if(s>score){score=s;best=it;}}
  return score>=4?best:null;}
-let missCount=0;
+function itemLine(it){return it.name+" a partir de "+fmt(it.price);}
 function answer(raw){
- const q=norm(raw);
- if(/\b(oi|ola|bom dia|boa tarde|boa noite|eai|opa)\b/.test(q)&&q.length<25)
-  return "Oi! Que bom te ver por aqui. Quer que eu te mostre os mais pedidos ou tu já sabe o que vai pedir?";
- if(/(horario|abre|fecha|aberto|funciona)/.test(q))
-  return "A gente abre às 19h e vai até 23h59, na segunda, terça, quarta, sexta e sábado. Quinta e domingo a chapa descansa.";
- if(/(entrega|entregam|delivery|taxa|frete|demora|tempo)/.test(q))
-  return "Entregamos sim: leva de 50min a 1h30 e não tem pedido mínimo. A taxa depende do bairro e a loja confirma no fechamento. Quer montar o pedido?";
- if(/(onde|endereco|fica|local)/.test(q))
-  return "Ficamos na Rua Hipica, 1085, na Vila Tupã, em Alvorada. Dá pra pedir pra entrega ou retirar aqui.";
- if(/(pagamento|pix|cartao|dinheiro|paga)/.test(q))
-  return "O pagamento a loja confirma contigo no fechamento do pedido. Quer que eu já monte tua sacola?";
- if(/(pizza|esfiha|sushi|pastel|hamburguer|burger)/.test(q))
-  return "Isso a Magnus não faz — aqui o forte é xis prensado, dog e açaí. O Xis Sem Palavras, com 2 bifes e bacon, costuma matar a vontade de lanche grande. Quer ver?";
- if(/(acai)/.test(q)&&!/(quanto|preco|valor|custa)/.test(q))
-  return "Tem monte seu açaí de 300ml por R$ 15,99, 500ml por R$ 21,99 e 700ml por R$ 27,99, com acompanhamentos à tua escolha. Qual tamanho vai ser?";
- if(/(kit|familia|combo)/.test(q))
-  return "Pra família tem kit 2 xis por R$ 44,99, kit 3 xis + Coca 2L por R$ 79,99 e kit 4 xis + Coca 2L por R$ 98,99. Quantas pessoas vão comer?";
- if(/(cardapio|menu|opcoes|tem o que)/.test(q))
-  return "Temos 10 xis (de R$ 23,90 a R$ 39,90), dogs a partir de R$ 12,90, kits promocionais, fritas média e açaí de 300 a 700ml. Quer preço de algum item específico?";
+ const q=" "+norm(raw).replace(/[^a-z0-9]+/g," ").trim()+" ";
+ const has=(...ps)=>ps.some(p=>q.includes(" "+p+" "));
+ const words=q.trim()?q.trim().split(" "):[];
  const it=findItem(raw);
+ const wantsOrder=has("quero","manda","coloca","adiciona","adicionar","pede","me ve","vou querer")&&!has("quero saber","quero ver","quero conhecer");
+ /* reclamação e problema vêm antes de tudo */
+ if(has("reclamacao","reclamar","veio errado","pedido errado","faltou","trocaram","atrasou","atrasado","ninguem responde","problema com meu pedido","meu pedido nao chegou","cancelar meu pedido","cancelar pedido","devolucao","reembolso")||(has("meu pedido")&&has("demorando","atraso","problema")))
+  return pick("reclama",[
+   "Poxa, desculpa por isso — não é assim que a Magnus quer te atender. Chama a loja direto no WhatsApp com teu nome e o que aconteceu, que eles resolvem contigo na hora. Quer que eu te passe o endereço e o horário também?",
+   "Sinto muito pelo transtorno. Pra resolver rápido, fala com a loja no WhatsApp contando o problema e o nome do pedido — é lá que eles conseguem corrigir. Posso te ajudar com mais alguma coisa por aqui?"]);
+ if(has("obrigado","obrigada","valeu","brigado","brigada"))
+  return pick("obrigado",[
+   "Por nada! Se bater a fome de novo, é só chamar — xis, dog e açaí até 23h59 nos dias de funcionamento.",
+   "Imagina, tamo junto! Quer que eu deixe algum item na sacola pra facilitar?"]);
+ if(has("tchau","ate mais","fui","boa noite")&&words.length<=4&&!has("aberto","abre","fecha","horario"))
+  return "Boa noite! Quando a fome apertar de novo, a Magnus tá aqui a partir das 19h. Até mais!";
+ if((has("oi","ola","opa","eai","e ai","bom dia","boa tarde","boa noite","fala ai","salve"))&&words.length<=4&&!has("tele","entrega","quanto","preco","horario","pix","cartao","xis","dog","acai","kit","aberto","taxa"))
+  return pick("oi",[
+   "Oi! Que bom te ver por aqui. Quer que eu te mostre os mais pedidos ou tu já sabe o que vai pedir?",
+   "Opa, bem-vindo à Magnus! Posso te passar preço, horário, tele e montar teu pedido. Por onde começamos?"]);
+ if(!words.length||words.length===1&&words[0].length<3||has("asdf","nao entendi","como assim","hmm","kkkk","kkk"))
+  return pick("confuso",[
+   "Não peguei essa — me diz de outro jeito? Posso responder preço de xis, dog e açaí, horário, tele e kits.",
+   "Hmm, não entendi bem. Tu quer saber preço de algum item, se tá aberto ou quanto fica a tele?"]);
+ if(has("alergia","alergico","lactose","gluten","celiaco"))
+  return "Isso eu não consigo garantir por aqui, e com alergia não dá pra chutar. Os ingredientes de cada item estão na descrição do cardápio, mas confirma direto com a loja no WhatsApp antes de fechar, tá?";
+ if(has("vegano","vegana","vegetariano","vegetariana"))
+  return "No cardápio não tem item marcado como vegano ou vegetariano. O monte seu açaí tu monta com frutas e acompanhamentos da tua escolha, e nos lanches dá pra pedir sem algum ingrediente na observação — mas confirma com a loja no fechamento pra não ter erro.";
+ /* tele / entrega */
+ const bairro=BAIRROS.find(b=>q.includes(" "+b[0]+" "));
+ if(has("tele","tele entrega","entrega","entregam","delivery","motoboy","frete","taxa","bairro","entrega aqui","vai ate","levam ate")||bairro&&has("entrega","tele","taxa","quanto","pra","para")){
+  if(has("demora","prazo","tempo","chega","rapido")&&!has("taxa","frete","preco","valor"))
+   return "A entrega leva de 50min a 1h30, dependendo do movimento e do bairro. Sem pedido mínimo, e a tele calcula pelo endereço no fechamento. Quer montar o pedido?";
+  if(has("quanto","preco","valor","custa","taxa","frete")||bairro)
+   return pick("telepreco",[
+    (bairro?"Pra "+bairro[1]+", a tele aparece "+fmt(bairro[2])+" aqui na prévia":"A tele é calculada pelo teu endereço")+" — é só colocar rua, número e bairro no fechamento que o valor entra no total na hora. Prazo de 50min a 1h30 e sem pedido mínimo. Quer montar o pedido?",
+    "Coloca teu endereço no fechamento que a tele calcula conforme o bairro"+(bairro?" — pra "+bairro[1]+" aparece "+fmt(bairro[2])+" nesta prévia":"")+". Entrega de 50min a 1h30, sem pedido mínimo."]);
+  if(has("demora","prazo","tempo","chega","quanto tempo","rapido"))
+   return "A entrega leva de 50min a 1h30, dependendo do movimento e do bairro. Sem pedido mínimo. Quer que eu monte teu pedido pra adiantar?";
+  return pick("tele",[
+   "Entregamos sim! Prazo de 50min a 1h30, sem pedido mínimo. No fechamento tu coloca teu endereço e a tele calcula conforme o bairro, direto no total. Já monta o pedido na sacola?",
+   "Tem tele sim: 50min a 1h30 pra chegar, sem pedido mínimo. A taxa varia pelo bairro e a loja confirma no fechamento. O que tu vai pedir?"]);}
+ if(has("demora","prazo de entrega","tempo de entrega","chega em quanto","quanto tempo leva"))
+  return "Pra entrega, o prazo é de 50min a 1h30. Se for retirar aqui na Rua Hipica, 1085, a loja combina o horário contigo no fechamento.";
+ if(has("pedido minimo","minimo","valor minimo"))
+  return "Não tem pedido mínimo na Magnus. Pode pedir um dog de R$ 12,90 ou um açaí de R$ 15,99 que a tele sai do mesmo jeito — a tele calcula pelo endereço no fechamento.";
+ /* horário */
+ const dayAsked=DAY_NAMES.findIndex((d,i)=>q.includes(" "+norm(d)+" "));
+ if(dayAsked>=0&&has("abre","aberto","fecha","funciona","tem","atende")){
+  const art=(dayAsked===0||dayAsked===6)?"No ":"Na ";
+  if(OPEN_DAYS.includes(dayAsked))
+   return art+DAY_NAMES[dayAsked]+" a Magnus abre sim: das 19h às 23h59.";
+  return art+DAY_NAMES[dayAsked]+" a Magnus não abre — é dia de descanso da chapa. "+hoursText();}
+ if(has("amanha")&&has("abre","aberto","funciona","horario")){
+  const s=openStatus(1);
+  return s.isDay?"Amanhã abre sim, das 19h às 23h59.":"Amanhã a Magnus tá fechada. "+hoursText();}
+ if(has("feriado"))
+  return "Em feriado o funcionamento pode mudar, então confirma com a loja no WhatsApp. O horário normal é: "+hoursText();
+ if(has("ta aberto","esta aberto","aberto agora","abriu","ja abriu","fechou","ta funcionando","atendendo agora"))
+  return statusText();
+ if(has("horario","abre","fecha","aberto","funciona","que horas","dias"))
+  return hoursText()+" "+statusText();
+ /* endereço / retirada */
+ if(has("retirar","retirada","buscar ai","pegar ai","balcao","pra viagem","levar pra casa"))
+  return "Dá pra retirar aqui na loja: Rua Hipica, 1085, Vila Tupã, em Alvorada. No fechamento pelo WhatsApp a loja combina o horário de retirada contigo. Quer montar o pedido?";
+ if(has("onde","endereco","fica","local","localizacao","como chegar","rua","bairro da loja"))
+  return "Ficamos na Rua Hipica, 1085, na Vila Tupã, em Alvorada/RS. Dá pra pedir pra entrega ou retirar aqui. No menu de três pontinhos tem o botão Como chegar.";
+ /* pagamento */
+ if(has("troco"))
+  return "Tem campo de troco no fechamento: tu escolhe dinheiro, diz pra quanto é o troco e já aparece quanto volta pra ti. Quer montar o pedido?";
+ if(has("pagamento","pix","cartao","credito","debito","dinheiro","maquininha","vale","refeicao","alimentacao","paga","pagar","aceita","bandeira","bandeiras","parcela","parcelas","quantas vezes"))
+  return pick("pagto",[
+   "Aceita Pix, cartão e dinheiro. No cartão dá pra escolher a bandeira — Visa, Master, Elo ou Hiper — e em quantas vezes no crédito; no dinheiro tem campo de troco. Tudo escolhido no fechamento, junto com o endereço pra calcular a tele. Quer montar a sacola?",
+   "Do jeito que ficar melhor pra ti: Pix, cartão de crédito ou débito (Visa, Master, Elo e Hiper, com opção de parcelas no crédito) ou dinheiro com troco. É só escolher no fechamento. Bora montar o pedido?"]);
+ if(has("cashback"))
+  return "O cashback de 2% era da plataforma onde o cardápio estava antes. Aqui a ideia é preço à vista, atendimento respondendo na hora e pedido organizado no WhatsApp da loja. Condições a loja confirma no fechamento.";
+ if(has("cupom","desconto","promocao","oferta"))
+  return "Cupom eu não tenho pra te passar, mas os kits promocionais já saem em conta: kit dois xis por R$ 44,99, kit 3 xis + Coca 2L por R$ 79,99 e kit 4 xis + Coca 2L por R$ 98,99. Quantas pessoas vão comer?";
+ /* contato */
+ if(has("whatsapp","telefone","contato","instagram","insta","numero da loja"))
+  return "O pedido fecha pelo WhatsApp da Magnus, com tudo organizado. No Instagram é @magnusacaielanches. Quer que eu monte tua sacola pra adiantar?";
+ /* monte seu açaí / acompanhamentos / adicionais */
+ if(has("acompanhamento","acompanhamentos","monte seu","montar o acai","montar acai","posso montar","adicional","adicionais","extra","extras","acrescenta","acrescentar")){
+  if(has("acai","acompanhamento","acompanhamentos","monte seu","montar"))
+   return "Dá pra montar sim! Copo de 300ml por R$ 15,99, 500ml por R$ 21,99 e 700ml por R$ 27,99 — no de 700ml são até 5 acompanhamentos grátis entre abacaxi, manga, banana, leite condensado, leite em pó, paçoca, amendoim, chocoball, MMS, gotas de chocolate, granola e sucrilhos. Extras pagos a loja confirma no fechamento. Qual tamanho vai ser?";
+  return "Adicional a gente anota na observação do pedido e a loja confirma o valor no fechamento pelo WhatsApp, pra não te cobrar errado. Me diz qual item tu quer e o que vai a mais nele.";}
+ /* observação: sem cebola etc. */
+ const semMatch=q.match(/ sem (cebola|alface|tomate|milho|ervilha|ketchup|mostarda|ovo|queijo|mucarela|maionese|bacon|calabresa|pimentao) /);
+ if(semMatch){
+  const ing=semMatch[1];
+  if(it&&wantsOrder){addCart(it.id);
+   return "Pronto, coloquei "+itemLine(it)+" na sacola e anota aí: sem "+ing+" — essa observação vai junto no fechamento pelo WhatsApp. Quer mais alguma coisa?";}
+  if(it)return "Dá pra fazer o "+it.name+" sem "+ing+" sim, é só deixar na observação do pedido. Ele sai a partir de "+fmt(it.price)+". Quer que eu coloque na sacola já sem "+ing+"?";
+  return "Dá pra tirar "+ing+" sim, vai na observação do pedido. Qual xis tu quer: carne, frango ou calabresa, a partir de R$ 23,90? Ou prefere o misto, de R$ 35,90?";}
+ if(has("ingrediente","ingredientes","o que vem","vem o que","do que e feito")||has("tem ovo","tem queijo","tem maionese","tem alface","tem tomate","tem milho","tem ervilha")){
+  if(it)return "No "+it.name+" vai: "+it.desc.replace(/\.*$/,".")+" Se quiser tirar alguma coisa, vai na observação do pedido.";
+  return "Nos xis a base é: pão de xis, ovo, maionese da casa, queijo muçarela, alface, tomate, milho, ervilha, ketchup e mostarda — e a proteína de cada sabor. Quer preço de algum específico?";}
+ /* itens em falta / fora do cardápio */
+ if(has("1 litro","um litro","pote de 1","pote 1"))
+  return "O pote de açaí de 1 litro tá em falta no momento. O maior que tem é o copo de 700ml, por R$ 27,99, com até 5 acompanhamentos grátis. Quer esse?";
+ if(has("hamburguer","burger","burguer","smash"))
+  return pick("burger",[
+   "Hambúrguer tá fora do cardápio ativo no momento — aqui o forte é xis prensado. O Xis Sem Palavras, com 2 bifes, bacon e 4 fatias de queijo por R$ 39,90, mata a vontade de lanche grande. Quer ver?",
+   "Hoje não tem hambúrguer saindo. Se a fome é de lanche grande, vai de Xis Misto (até 3 sabores, R$ 35,90) ou Sem Palavras (R$ 39,90). Qual te chama mais?"]);
+ if(has("coracao"))
+  return "Xis coração tá em falta no momento. De proteína tem carne, frango, calabresa e bacon — o misto tu monta com até 3 sabores por R$ 35,90. Quer montar um?";
+ if(has("frozen","sorvete","milkshake","milk shake"))
+  return "Frozen e sorvete tão em falta no momento. Pra gelar, o monte seu açaí vai de R$ 15,99 (300ml) a R$ 27,99 (700ml). Qual tamanho tu quer?";
+ if(has("fanta"))
+  return "Fanta tá em falta no momento. De refri tem Coca-Cola lata, 600ml e 2L, Coca Zero e Fruki Guaraná. Quer que eu coloque alguma na sacola?";
+ if(has("pizza","esfiha","sushi","pastel","yakisoba","lasanha","sopa","marmita","frango assado","churrasco"))
+  return pick("fora",[
+   "Isso a Magnus não faz — aqui o forte é xis prensado, dog e açaí. O Xis Sem Palavras, com 2 bifes e bacon, costuma matar a vontade de lanche grande. Quer ver?",
+   "Esse aí não tá no nosso cardápio. O que sai muito aqui é o xis misto, o dog com bacon e o açaí de 700ml. Qual desses te interessa?",
+   "Não trabalhamos com isso, mas lanche prensado a gente domina: xis a partir de R$ 23,90 e dog a partir de R$ 12,90. Bora de um desses?"]);
+ if(has("roupa","tenis","celular","notebook","remedio","farmacia","mercado","cigarro","bebida alcoolica"))
+  return "Aqui é lancheria e açaí, então isso a gente não vende. Mas se a fome bater, tem xis, dog, fritas e açaí até 23h59 nos dias de funcionamento.";
+ /* cardápio / recomendação / mais barato */
+ if(has("mais barato","barato","economizar","menor preco"))
+  return "O mais em conta: dog 1 salsicha por R$ 12,90, açaí 300ml por R$ 15,99 e xis a partir de R$ 23,90. Pra dividir, o kit dois xis sai R$ 44,99. Quer montar?";
+ if(has("recomenda","recomendacao","indica","indicacao","melhor","mais pedido","mais vendido","destaque","destaques","o que sai mais"))
+  return "Os queridinhos da casa: Xis Misto até 3 sabores (R$ 35,90), Xis Sem Palavras (R$ 39,90), Xis Bacon (R$ 28,90) e o açaí de 700ml (R$ 27,99). Tu é mais do xis ou do açaí hoje?";
+ if(has("cardapio","menu","opcoes","o que tem","o que voces tem","lista","sabores"))
+  return pick("cardapio",[
+   "Temos 10 xis (de R$ 23,90 a R$ 39,90), kits promocionais, 4 dogs a partir de R$ 12,90, fritas média, açaí de 300 a 700ml e bebidas. Quer preço de algum item específico?",
+   "O cardápio é assim: Magnus Xis, kits pra família, dogs, porção de fritas, copos de açaí e bebidas — tudo com preço à vista aqui na página. Me diz o que tu tá com vontade que eu te passo o valor."]);
+ /* kits / família */
+ if(has("kit","familia","combo","pra dividir","para dividir","galera")&&!(/(kit|combo) (1|2|3|4|um|dois|tres|quatro)/.test(q)||has("coca","dois xis","2 xis")))
+  return "Pra família tem: kit dois xis por R$ 44,99 (não acompanha refri), kit 2 xis + Coca 600ml por R$ 52,99, kit 3 xis + Coca 2L por R$ 79,99 e kit 4 xis + Coca 2L por R$ 98,99. Quantas pessoas vão comer?";
+ /* categorias genéricas */
+ if(has("acai")&&!has("300","500","700","300ml","500ml","700ml"))
+  return "Tem monte seu açaí de 300ml por R$ 15,99, 500ml por R$ 21,99 e 700ml por R$ 27,99, com acompanhamentos à tua escolha. Qual tamanho vai ser?";
+ if(has("dog","cachorro quente")&&!it)
+  return "Tem dog 1 salsicha por R$ 12,90, 2 salsichas por R$ 14,90, com bacon por R$ 19,90 e de calabresa por R$ 19,00. Qual tu quer?";
+ if(has("refri","refrigerante","bebida","bebidas","suco")&&!has("coca","fruki","guarana","budweiser","cerveja","agua","lata","600","2l"))
+  return "De bebida tem Coca-Cola lata R$ 6,00, 600ml R$ 8,00 e 2L R$ 17,00, Coca Zero lata e 2L, Fruki Guaraná R$ 13,00, Budweiser lata R$ 8,00 e água com ou sem gás R$ 5,00. Suco não tem no cardápio. Quer alguma na sacola?";
+ if(has("xis","lanche","sanduiche")&&!it)
+  return "De xis tem carne, frango e calabresa a partir de R$ 23,90, bacon R$ 28,90, à portuguesa R$ 29,90, misto até 3 sabores R$ 35,90 e o Sem Palavras R$ 39,90. Qual sabor tu quer?";
+ if(has("fome","comer","janta","jantar","lanchar")&&!it)
+  return "Então bora resolver: xis a partir de R$ 23,90, dog a partir de R$ 12,90 e açaí a partir de R$ 15,99. Tu quer salgado, doce ou os dois?";
+ /* como pedir / fechar */
+ if(has("como peco","como pedir","quero pedir","fazer pedido","faz pedido","fechar","finalizar","comprar","pedir")&&!it){
+  const n=typeof cartCount==="function"?cartCount():0;
+  if(n>0)return "Tua sacola já tem "+n+(n===1?" item":" itens")+", subtotal a partir de "+fmt(cartTotal())+". No fechamento tu coloca o endereço pra calcular a tele, escolhe Pix, cartão ou dinheiro e vê o resumo completo. Nesta prévia é demonstração — na loja valendo, o pedido chega organizado no WhatsApp da Magnus. Quer adicionar mais alguma coisa?";
+  return "É simples: escolhe os itens no cardápio, coloca na sacola, informa o endereço pra calcular a tele e escolhe Pix, cartão ou dinheiro. Nesta prévia o fechamento é demonstração — na loja valendo, o pedido chega organizado no WhatsApp da Magnus. Quer que eu te indique os mais pedidos pra começar?";}
+ if(has("agendar","agendamento","encomenda","encomendar","festa","aniversario","grande quantidade"))
+  return "Pra encomenda ou pedido grande, o melhor é combinar direto com a loja no WhatsApp, que eles se organizam. Pra hoje, os kits pra família já ajudam: até 4 xis + Coca 2L por R$ 98,99.";
+ /* item específico */
  if(it){
-  if(/(pede|quero|manda|adiciona|coloca|vou querer)/.test(q)){addCart(it.id);
-   return `Pronto, coloquei ${it.name} na tua sacola (a partir de ${fmt(it.price)}). Quer mais alguma coisa ou já fecho contigo?`;}
-  return `${it.name}: a partir de ${fmt(it.price)}. ${it.desc} Quer que eu coloque na sacola?`;}
- missCount++;
- const misses=[
-  "Esse eu não achei no cardápio da Magnus. Me diz o nome de outro jeito — xis, dog, açaí ou kit — que eu te passo o preço na hora.",
+  if(wantsOrder){
+   let qty=1;const m=q.match(/(?:quero|manda|coloca|adiciona|pede) (2|3|4|5|dois|duas|tres|quatro|cinco) /);
+   if(m&&it.cat!==1)qty={"2":2,"3":3,"4":4,"5":5,"dois":2,"duas":2,"tres":3,"quatro":4,"cinco":5}[m[1]]||1;
+   for(let i=0;i<qty;i++)addCart(it.id);
+   return "Pronto, coloquei "+(qty>1?qty+"x ":"")+it.name+" na tua sacola (a partir de "+fmt(it.price)+(qty>1?" cada":"")+", total da sacola "+fmt(cartTotal())+"). Quer mais alguma coisa ou já fecho contigo?";}
+  if(has("quanto","preco","valor","custa","sai por"))
+   return itemLine(it)+". "+it.desc+" Quer que eu coloque na sacola?";
+  if(has("tem","vende","fazem","sai"))
+   return "Tem sim! "+itemLine(it)+". "+it.desc+" Quer que eu coloque na sacola?";
+  return itemLine(it)+". "+it.desc+" Quer que eu coloque na sacola ou prefere ver outro item?";}
+ if(has("quanto","preco","valor","custa"))
+  return "De qual item tu quer o preço? Pra tu ter ideia: xis a partir de R$ 23,90, dog a partir de R$ 12,90 e açaí a partir de R$ 15,99. Me diz o nome que eu te passo certinho.";
+ /* miss: varia e esclarece */
+ return pick("miss",[
+  "Esse eu não achei no cardápio da Magnus. Me diz de outro jeito — xis, dog, açaí, kit ou bebida — que eu te passo o preço na hora. Ou pergunta da tele e do horário.",
   "Hmm, esse item não tá na nossa lista. O que a gente tem de sobra é xis prensado, dog e açaí. Qual desses te interessa?",
-  "Não encontrei isso aqui. Se me disser o que tu tá com vontade de comer, eu indico o item mais perto do cardápio."];
- return misses[(missCount-1)%misses.length];}
+  "Não encontrei isso aqui. Se me disser o que tu tá com vontade de comer, eu indico o item mais perto do cardápio — e também respondo tele, horário e pagamento."]);
+}
+/* chat-logic:end */
+
 function ask(text){say(text,true);
  setTimeout(()=>say(answer(text)),450);}
 document.getElementById("chatSend").onclick=sendChat;
