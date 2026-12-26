@@ -585,8 +585,41 @@ function findAlias(q,has){
  if(has("frango","galinha"))return byId(2);
  if(has("carne","bife"))return byId(1);
  return null;}
+/* NEGAÇÃO inverte o sentido (print de Eduardo, 26/12/2026, 20h30):
+   "não quero cebola" colocou Xis Acebolado na sacola porque "cebola"
+   casava com as keys do item e "quero" disparava o pedido. Negação de
+   ingrediente = observação "sem X"; de item/categoria = exclusão.
+   Nunca casar item pelo termo negado, nunca adicionar por negação. */
+const INGREDIENTS=["leite condensado","gotas de chocolate","batata palha","leite em po",
+ "chocoball","sucrilhos","amendoim","granola","pacoca","abacaxi","banana","manga",
+ "cebola","milho","ervilha","alface","tomate","maionese","ketchup","mostarda",
+ "queijo","mucarela","bacon","calabresa","pimentao","catupiry","shoyo","salada",
+ "salsicha","ovo"];
+const ACAI_ING=["leite condensado","gotas de chocolate","leite em po","chocoball",
+ "sucrilhos","amendoim","granola","pacoca","abacaxi","banana","manga"];
+const ING_DISPLAY={mucarela:"muçarela",pacoca:"paçoca",pimentao:"pimentão"};
+const NEG_OBJECTS=INGREDIENTS.map(i=>[i,"ing"]).concat([
+ ["acebolado","ing"],["carne","flavor"],["frango","flavor"],
+ ["pizza","fora"],["hamburguer","fora"],["burger","fora"],["sushi","fora"],
+ ["temaki","fora"],["pastel","fora"],["esfiha","fora"],["sorvete","fora"],
+ ["frozen","fora"],["fanta","fora"],["acai","cat"],["xis","cat"],["dog","cat"],
+ ["cachorro quente","cat"],["coca cola","cat"],["coca","cat"],["refri","cat"],
+ ["refrigerante","cat"],["guarana","cat"],["fruki","cat"],["cerveja","cat"],
+ ["budweiser","cat"],["agua","cat"],["kit","cat"],["combo","cat"],
+ ["fritas","cat"],["batata frita","cat"],["misto","item"],["portuguesa","item"],
+ ["tele","tele"],["entrega","tele"],["delivery","tele"],["pix","pay"],
+ ["cartao","pay"],["dinheiro","pay"],["troco","pay"],["promocao","promo"],
+ ["cupom","promo"],["desconto","promo"]]);
+const NEG_KIND={};NEG_OBJECTS.forEach(o=>{NEG_KIND[o[0]]=o[1];});
+const NEG_OBJ_ALT=[...NEG_OBJECTS].sort((a,b)=>b[0].length-a[0].length).map(o=>o[0]).join("|");
+const ING_ALT=INGREDIENTS.join("|");
+function stripNegations(q){
+ return q
+  .replace(new RegExp(" (nao quero|nao queria|nao quer|nao gosto|nao coloca|nao poe|nao bota|nao vai|nao suporto|nada de|odeio|detesto|dispensa|dispensar|dispenso|fora com) (mais |nem )?(pagar |comprar |pedir |comer |beber )?(no |na |com )?(o |a |os |as |um |uma |de |do |da )?("+NEG_OBJ_ALT+")( |$)","g")," ")
+  .replace(new RegExp(" (sem|tira|tirar|remove|remover|retira|retirar) (o |a |os |as )?("+ING_ALT+")( |$)","g")," ")
+  .replace(new RegExp(" ("+ING_ALT+") nao( |$)","g")," ");}
 function findItem(raw){
- const q=" "+norm(raw).replace(/[^a-z0-9]+/g," ").replace(/ sem (cebola|alface|tomate|milho|ervilha|ketchup|mostarda|ovo|queijo|mucarela|maionese|bacon|calabresa|pimentao)( |$)/g," ").trim()+" ";
+ const q=" "+stripNegations(" "+norm(raw).replace(/[^a-z0-9]+/g," ")+" ").trim()+" ";
  const has=(...ps)=>ps.some(p=>q.includes(" "+p+" "));
  const alias=findAlias(q,has);if(alias)return alias;
  const stop=new Set(["quanto","preco","valor","custa","quero","manda","tem","xis","para","pra","com","sem","uma","umas","uns","que","qual","voces","aqui","isso","esse","essa","mais","pode","posso","fazer","pedir","pedido"]);
@@ -603,9 +636,18 @@ function descEnd(it){const d=it.desc.trim();return /[.!?]$/.test(d)?d:d+".";}
 const chatMem={name:null,street:null,number:null,comp:null,bairro:null,bairroRaw:null,
  lastTopic:null,lastExplain:null,lastAnswer:null,lastItem:null,awaiting:null,
  pending:null,pendingJustSet:false,lastOptions:null,trocoPara:null,trocoAck:false,actionBtn:null,
- explainStreak:0,justThanked:false,prevBotText:null};
+ explainStreak:0,justThanked:false,prevBotText:null,botAdded:[],obs:[]};
 function memReply(topic,explain,text){
  chatMem.lastTopic=topic;chatMem.lastExplain=explain||null;chatMem.lastAnswer=text;return text;}
+/* item colocado pelo chat fica registrado: se o cliente reclamar que
+   entendeu errado, é esse item que sai da sacola na correção */
+function botAdd(id){addCart(id);chatMem.botAdded=chatMem.botAdded||[];chatMem.botAdded.push(id);}
+function botForget(id){const i=(chatMem.botAdded||[]).indexOf(id);if(i>=0)chatMem.botAdded.splice(i,1);}
+function noteObs(extra){if(!extra)return;chatMem.obs=chatMem.obs||[];
+ if(!chatMem.obs.includes(extra))chatMem.obs.push(extra);
+ try{if(typeof document!=="undefined"&&document.getElementById){
+  const el=document.getElementById("orderObs");
+  if(el&&!el.value.includes(extra))el.value=(el.value?el.value+", ":"")+extra;}}catch(e){}}
 function findBairroIn(q){
  return BAIRROS.find(b=>q.includes(" "+b[0]+" "))||null;}
 function titleStreet(type,name){
@@ -736,7 +778,7 @@ function answerCore(raw){
  const has=(...ps)=>ps.some(p=>q.includes(" "+p+" "));
  const words=q.trim()?q.trim().split(" "):[];
  const it=findItem(raw);
- const wantsOrder=has("quero","manda","coloca","adiciona","adicionar","pede","me ve","vou querer")&&!has("quero saber","quero ver","quero conhecer");
+ const wantsOrder=has("quero","manda","coloca","adiciona","adicionar","pede","me ve","vou querer")&&!has("quero saber","quero ver","quero conhecer","nao quero","nao queria","nao gosto");
  /* reclamação e problema vêm antes de tudo */
  if(has("reclamacao","reclamar","veio errado","pedido errado","faltou","trocaram","atrasou","atrasado","ninguem responde","problema com meu pedido","meu pedido nao chegou","cancelar meu pedido","cancelar pedido","devolucao","reembolso")||(has("meu pedido")&&has("demorando","atraso","problema")))
   return pick("reclama",[
@@ -817,12 +859,14 @@ function answerCore(raw){
    return "Dá pra montar sim! Copo de 300ml por R$ 15,99, 500ml por R$ 21,99 e 700ml por R$ 27,99 — no de 700ml são até 5 acompanhamentos grátis entre abacaxi, manga, banana, leite condensado, leite em pó, paçoca, amendoim, chocoball, MMS, gotas de chocolate, granola e sucrilhos. Extras pagos a loja confirma no fechamento. Qual tamanho vai ser?";
   return "Adicional a gente anota na observação do pedido e a loja confirma o valor no fechamento pelo WhatsApp, pra não te cobrar errado. Me diz qual item tu quer e o que vai a mais nele.";}
  /* observação: sem cebola etc. */
- const semMatch=q.match(/ sem (cebola|alface|tomate|milho|ervilha|ketchup|mostarda|ovo|queijo|mucarela|maionese|bacon|calabresa|pimentao) /);
+ const semMatch=q.match(new RegExp(" sem ("+ING_ALT+") "));
  if(semMatch){
-  const ing=semMatch[1];
-  if(it&&wantsOrder){addCart(it.id);
-   return "Pronto, coloquei "+itemLine(it)+" na sacola e anota aí: sem "+ing+" — essa observação vai junto no fechamento pelo WhatsApp. Quer mais alguma coisa?";}
-  if(it)return "Dá pra fazer o "+it.name+" sem "+ing+" sim, é só deixar na observação do pedido. Ele sai a partir de "+fmt(it.price)+". Quer que eu coloque na sacola já sem "+ing+"?";
+  const ing=semMatch[1];noteObs("sem "+(ING_DISPLAY[ing]||ing));
+  /* item definido pelo ingrediente negado nunca entra: sem cebola != acebolado */
+  const effIt=it&&norm(it.name+" "+(it.keys||"")).includes(ing)?ITEMS.find(i=>i.id===1):it;
+  if(effIt&&wantsOrder){botAdd(effIt.id);
+   return "Pronto, coloquei "+itemLine(effIt)+" na sacola e anota aí: sem "+ing+" — essa observação vai junto no fechamento pelo WhatsApp. Quer mais alguma coisa?";}
+  if(effIt)return "Dá pra fazer o "+effIt.name+" sem "+ing+" sim, é só deixar na observação do pedido. Ele sai a partir de "+fmt(effIt.price)+". Quer que eu coloque na sacola já sem "+ing+"?";
   return "Dá pra tirar "+ing+" sim, vai na observação do pedido. Qual xis tu quer: carne, frango ou calabresa, a partir de R$ 23,90? Ou prefere o misto, de R$ 35,90?";}
  if(has("ingrediente","ingredientes","o que vem","vem o que","do que e feito")||has("tem ovo","tem queijo","tem maionese","tem alface","tem tomate","tem milho","tem ervilha")){
   if(it)return "No "+it.name+" vai: "+it.desc.replace(/\.*$/,".")+" Se quiser tirar alguma coisa, vai na observação do pedido.";
@@ -890,12 +934,12 @@ function answerCore(raw){
       const qty=qm&&pi.cat!==1?({"2":2,"3":3,"4":4,"5":5,"dois":2,"duas":2,"tres":3,"quatro":4,"cinco":5}[qm[1]]||1):1;
       found.push({it:pi,qty});}}
     if(found.length>1){
-     found.forEach(f=>{for(let i=0;i<f.qty;i++)addCart(f.it.id);});
+     found.forEach(f=>{for(let i=0;i<f.qty;i++)botAdd(f.it.id);});
      return "Pronto, coloquei "+found.map(f=>(f.qty>1?f.qty+"x ":"")+f.it.name).join(" e ")+
       " na tua sacola (total "+fmt(cartTotal())+"). Quer mais alguma coisa ou já fecho contigo?";}}
    let qty=1;const m=q.match(/(?:quero|manda|coloca|adiciona|pede) (2|3|4|5|dois|duas|tres|quatro|cinco) /);
    if(m&&it.cat!==1)qty={"2":2,"3":3,"4":4,"5":5,"dois":2,"duas":2,"tres":3,"quatro":4,"cinco":5}[m[1]]||1;
-   for(let i=0;i<qty;i++)addCart(it.id);
+   for(let i=0;i<qty;i++)botAdd(it.id);
    return "Pronto, coloquei "+(qty>1?qty+"x ":"")+it.name+" na tua sacola (a partir de "+fmt(it.price)+(qty>1?" cada":"")+", total da sacola "+fmt(cartTotal())+"). Quer mais alguma coisa ou já fecho contigo?";}
   if(has("quanto","preco","valor","custa","sai por"))
    return itemLine(it)+". "+descEnd(it)+" Quer que eu coloque na sacola?";
@@ -988,7 +1032,7 @@ function answerInner(raw){
   fillCheckoutFromMem();
   const wantsOrder=has("quero","manda","coloca","adiciona","pede")&&it&&!has("quero saber","quero ver");
   let added="";
-  if(wantsOrder){addCart(it.id);added=" Já coloquei "+it.name+" na tua sacola ("+fmt(cartTotal())+").";}
+  if(wantsOrder){botAdd(it.id);added=" Já coloquei "+it.name+" na tua sacola ("+fmt(cartTotal())+").";}
   if((chatMem.bairro||chatMem.bairroRaw)&&!chatMem.number){
    chatMem.awaiting="endereco";
    return memReply("endereco_cliente","anotei tua rua e bairro ("+addressLabel()+") e "+teleKnownText()+"; falta o número da casa pra entrega.",
@@ -1042,8 +1086,8 @@ function answerInner(raw){
     "Teu endereço eu já tenho: "+addressLabel()+". Só falta o bairro pra eu te dizer o valor exato da tele — qual é?");}}
  /* confirmação curta depois de oferta de item */
  if(words.length<=4&&has("sim","quero","pode","coloca","manda","esse mesmo","esse","isso","bora","fechou")&&
-    chatMem.lastItem&&chatMem.lastTopic==="item"&&!has("quero saber","quero ver","quero pedir")){
-  const li=chatMem.lastItem;addCart(li.id);
+    chatMem.lastItem&&chatMem.lastTopic==="item"&&!has("quero saber","quero ver","quero pedir","nao")){
+  const li=chatMem.lastItem;botAdd(li.id);
   return memReply("pedido","coloquei "+li.name+" na tua sacola; no fechamento tu confere endereço, tele e pagamento.",
    "Pronto, coloquei "+li.name+" na tua sacola (total "+fmt(cartTotal())+")."+(chatMem.bairro?" Com a tele pra "+chatMem.bairro[1]+" ("+fmt(chatMem.bairro[2])+"), fica "+fmt(cartTotal()+chatMem.bairro[2])+".":"")+" Quer mais alguma coisa ou já fecho contigo?");}
  const r=answerCore(raw);
@@ -1106,7 +1150,7 @@ function trocoNote(){
   return " E o troco pra "+fmt(chatMem.trocoPara)+" já ficou anotado, com dinheiro pré-selecionado no fechamento.";}
  return "";}
 function addAndConfirm(it,extra){
- addCart(it.id);chatMem.lastItem=it;
+ botAdd(it.id);chatMem.lastItem=it;if(extra)noteObs(extra);
  return memReply("pedido","coloquei "+it.name+" na tua sacola; no fechamento tu confere endereço, tele e pagamento.",
   "Pronto, coloquei "+it.name+" na tua sacola (total "+fmt(cartTotal())+")."+
   (extra?" Anota aí: "+extra+" — vai junto na observação do fechamento.":"")+
@@ -1183,7 +1227,9 @@ function handlePending(raw,q,has,words){
  if(has("como assim","nao entendi","nao compreendi","explica melhor"))return null;
  const yes=isYes(q,has,words,raw),no=isNo(q,has,words,raw);
  /* perguntar preço NUNCA coloca item na sacola */
- if(has("quanto","preco","valor","custa","sai por")&&(p.type==="escolha"||p.type==="item_offer"||p.type==="pessoas")){
+ if(has("quanto","preco","valor","custa","sai por")&&
+    !has("deu tudo","ficou tudo","total","tele","entrega","taxa","frete","horario","pix","cartao")&&
+    (p.type==="escolha"||p.type==="item_offer"||p.type==="pessoas")){
   const it=p.type==="item_offer"&&p.id?ITEMS.find(i=>i.id===p.id):resolveEscolha(p,q,has,words,raw)||findItem(raw);
   if(it){chatMem.lastItem=it;setPending({type:"item_offer",id:it.id,extra:p.extra||null});
    return itemLine(it)+". "+descEnd(it)+" Quer que eu coloque na sacola?";}
@@ -1191,7 +1237,7 @@ function handlePending(raw,q,has,words){
  switch(p.type){
   case "remover":{
    const it=resolveEscolha(p,q,has,words,raw);
-   if(it){setQty(it.id,-1);
+   if(it){setQty(it.id,-1);botForget(it.id);
     return memReply("pedido","tirei "+it.name+" da tua sacola; o novo total é "+fmt(cartTotal())+".",
      "Tirei "+it.name+" da tua sacola. Novo total: "+fmt(cartTotal())+
      (cartCount()>0?". Quer mais alguma coisa ou já fecho contigo?":", sacola vazia agora. Quer montar de novo?"));}
@@ -1206,11 +1252,12 @@ function handlePending(raw,q,has,words){
    if(no)return naoText();
    break;
   case "item_offer":
-   if(yes&&p.id)return addAndConfirm(ITEMS.find(i=>i.id===p.id),p.extra);
+   if(yes&&p.id){if(p.swapFrom){setQty(p.swapFrom,-1);botForget(p.swapFrom);}
+    return addAndConfirm(ITEMS.find(i=>i.id===p.id),p.extra);}
    if(no)return naoText();
    break;
   case "combo":
-   if(yes){p.ids.forEach(id=>addCart(id));
+   if(yes){p.ids.forEach(id=>botAdd(id));
     return memReply("pedido","coloquei os kits na tua sacola; no fechamento tu confere endereço, tele e pagamento.",
      "Pronto, coloquei os dois kits na tua sacola (total "+fmt(cartTotal())+")."+trocoNote()+" Quer mais alguma coisa ou já fecho contigo?");}
    if(no)return naoText();
@@ -1279,7 +1326,7 @@ function detectPending(text){
  if(has("quantas pessoas vao comer"))return {type:"pessoas",options:KIT_OPTS};
  if(has("qual tamanho"))return {type:"escolha",options:[21,22,23]};
  if(has("qual sabor tu quer")||has("qual xis tu quer")){
-  const m=t.match(/ (?:sem|tirar) (cebola|alface|tomate|milho|ervilha|ketchup|mostarda|ovo|queijo|mucarela|maionese|bacon|calabresa|pimentao) /);
+  const m=t.match(new RegExp(" (?:sem|tirar) ("+ING_ALT+") "));
   return {type:"escolha",options:[1,2,4,9],extra:m?"sem "+m[1]:null};}
  if(has("qual tu quer")&&has("dog"))return {type:"escolha",options:[16,17,18,19]};
  if(has("quer alguma na sacola")||has("coloque alguma na sacola"))
@@ -1300,7 +1347,7 @@ function detectPending(text){
   let id=chatMem.lastItem?chatMem.lastItem.id:null;
   if(has("sem palavras"))id=10;
   else if(has("700ml"))id=23;
-  const m=t.match(/ ja sem (cebola|alface|tomate|milho|ervilha|ketchup|mostarda|ovo|queijo|mucarela|maionese|bacon|calabresa|pimentao) /);
+  const m=t.match(new RegExp(" ja sem ("+ING_ALT+") "));
   if(id)return {type:"item_offer",id,extra:m?"sem "+m[1]:null};
   return {type:"montar"};}
  if(has("mostre os mais pedidos")||has("indique os mais pedidos")||has("passar os mais pedidos")||has("ver os mais pedidos"))
@@ -1328,8 +1375,253 @@ function isGibberish(words){
 function cartEntries(){
  const cartObj=(typeof cart!=="undefined")?cart:{};
  return Object.entries(cartObj).map(([id,qty])=>({it:ITEMS.find(i=>i.id==id),qty})).filter(e=>e.it);}
+/* ===== Negação e reclamação: varredura completa =====
+   Todo ingrediente, todo item, toda categoria, toda forma de dizer não:
+   não quero, não queria, não gosto, sem, tira, nada de, odeio, dispensa,
+   remove, não coloca. Reclamação ("mas eu falei que não queria...") pede
+   desculpa, tira o item errado que o chat colocou e anota a observação.
+   (Prints de Eduardo, 26/12/2026, 20h30; reforço 20h31: tudo, não metade.) */
+function findNegations(q){
+ const out=[],seen=new Set();
+ const markerRe=/ (nao quero|nao queria|nao quer|nao gosto|nao coloca|nao poe|nao bota|nao vai|nao suporto|nada de|pode tirar|da pra tirar|tira|tirar|remove|remover|retira|retirar|dispensa|dispensar|dispenso|odeio|detesto|fora com|sem) /g;
+ const objRe=new RegExp("^("+NEG_OBJ_ALT+")( |$)");
+ let m;
+ while((m=markerRe.exec(q))){
+  let rest=q.slice(markerRe.lastIndex)
+   .replace(/^(mais|nem) /,"")
+   .replace(/^(pagar|comprar|pedir|comer|beber) (no |na |com |de )?/,"")
+   .replace(/^(o|a|os|as|um|uma|de|do|da|no|na) /,"");
+  let om=rest.match(objRe);if(!om)continue;
+  const add=o=>{const obj=o==="acebolado"?"cebola":o;
+   if(!seen.has(obj)){seen.add(obj);
+    out.push({obj,kind:NEG_KIND[obj]||"ing",marker:m[1],index:m.index,end:markerRe.lastIndex});}};
+  add(om[1]);rest=rest.slice(om[1].length);
+  let cm;
+  while((cm=rest.match(/^ ?(e|nem) (o |a |de )?/))){
+   const r2=rest.slice(cm[0].length),o2=r2.match(objRe);
+   if(!o2)break;add(o2[1]);rest=r2.slice(o2[1].length);}}
+ const tm=q.match(new RegExp(" ("+ING_ALT+") nao( |$)"));
+ if(tm&&!seen.has(tm[1]))
+  out.push({obj:tm[1],kind:"ing",marker:"trailing",index:tm.index,end:tm.index+tm[0].length});
+ return out;}
+function isComplaint(q){
+ return /(mas eu falei|eu falei que|falei que nao|falei nao quero|eu disse que nao|disse que nao|pedi sem|falei sem|disse sem|ta errado|esta errado|colocou errado|voce colocou|tu colocou|nao era isso|nao foi isso|eu nao queria|entendeu errado|nao foi o que eu pedi)/.test(q);}
+function itemHasIngName(it,ing){
+ return norm(it.name+" "+(it.keys||"")).includes(ing);}
+function altItemFor(ing){return ITEMS.find(i=>i.id===(ing==="catupiry"?2:1));}
+function cartQty(id){const c=(typeof cart!=="undefined")?cart:{};return c[id]||0;}
+function positiveAfter(q,idx){
+ return / (quero|manda|coloca|adiciona|vou querer|me ve|pede) /.test(q.slice(idx));}
+function xisOptsSem(ings){
+ const opts=[1,2,4,9].filter(id=>!ings.some(i=>itemHasIngName(ITEMS.find(x=>x.id===id),i)));
+ return opts.length?opts:[1,2,9];}
+function ingredientNegFlow(raw,q,has,words,ings,negs){
+ const extras=ings.map(i=>"sem "+(ING_DISPLAY[i]||i));
+ extras.forEach(noteObs);
+ const extraTxt=extras.join(", ");
+ const explicit=findItem(raw);
+ const qn=q.trim();
+ const positiveFirst=/^(oi |ola |opa )?(quero|manda|coloca|adiciona|vou querer|me ve|pede) /.test(qn+" ");
+ const explicitOk=explicit&&explicit.cat<=4&&!ings.some(i=>itemHasIngName(explicit,i));
+ /* pedido positivo com observação: "quero xis carne sem cebola",
+    "não quero cebola, quero um xis carne" */
+ if(explicitOk&&(positiveFirst||positiveAfter(q,negs[0].end)))
+  return addAndConfirm(explicit,extraTxt);
+ if(positiveFirst&&!explicitOk){
+  if(has("acai"))return askEscolha([21,22,23],extraTxt,
+   "Anotado: "+extraTxt+". Qual tamanho de açaí tu quer? Me diz o número:");
+  if(has("dog","cachorro quente"))
+   return askEscolha([16,17,18,19].filter(id=>!ings.some(i=>itemHasIngName(ITEMS.find(x=>x.id===id),i))),extraTxt,
+    "Anotado: "+extraTxt+". Qual dog tu quer? Me diz o número ou o nome:");
+  if(has("xis"))return askEscolha(xisOptsSem(ings),extraTxt,
+   "Anotado: "+extraTxt+". Qual xis tu quer? Me diz o número ou o nome:");}
+ const p=chatMem.pending;
+ if(p&&p.type==="escolha"&&p.options){
+  if(explicitOk&&p.options.includes(explicit.id))
+   return addAndConfirm(explicit,extraTxt);
+  const opts=p.options.filter(id=>!ings.some(i=>itemHasIngName(ITEMS.find(x=>x.id===id),i)));
+  return askEscolha(opts.length?opts:xisOptsSem(ings),extraTxt,
+   "Anotado: "+extraTxt+", vai na observação do pedido. E qual vai ser? Me diz o número ou o nome:");}
+ const entries=cartEntries();
+ const nameMatch=entries.find(e=>ings.some(i=>itemHasIngName(e.it,i)));
+ if(nameMatch){
+  const alt=altItemFor(ings[0]);chatMem.lastItem=alt;
+  setPending({type:"item_offer",id:alt.id,extra:extraTxt,swapFrom:nameMatch.it.id});
+  return memReply("pedido","anotei "+extraTxt+"; o "+nameMatch.it.name+" da sacola vem com "+ings[0]+", ofereci trocar pelo "+alt.name+" "+extraTxt+".",
+   "Anotado: "+extraTxt+". Só um detalhe: o "+nameMatch.it.name+" que tá na tua sacola vem com "+ings[0]+
+   " — quer que eu troque ele pelo "+alt.name+" "+extraTxt+" ("+fmt(alt.price)+")?");}
+ if(entries.length)
+  return memReply("pedido","anotei "+extraTxt+" na observação do teu pedido; tua sacola segue em "+fmt(cartTotal())+".",
+   pick("neg_obs_cart",[
+    "Anotado: "+extraTxt+" — vai na observação do teu pedido, sem mexer na sacola ("+fmt(cartTotal())+"). Quer mais alguma coisa ou já fecho contigo?",
+    "Fechado, "+extraTxt+" anotado na observação. Tua sacola continua em "+fmt(cartTotal())+". Quer adicionar mais alguma coisa ou já fecho contigo?"]));
+ if(chatMem.lastItem&&chatMem.lastTopic==="item"){
+  const li=chatMem.lastItem;
+  if(ings.some(i=>itemHasIngName(li,i))){
+   const alt=altItemFor(ings[0]);chatMem.lastItem=alt;
+   setPending({type:"item_offer",id:alt.id,extra:extraTxt});
+   return memReply("item","anotei "+extraTxt+"; em vez do item com "+ings[0]+", ofereci o "+alt.name+" "+extraTxt+".",
+    "Anotado: "+extraTxt+". Então em vez daquele, vai de "+alt.name+" "+extraTxt+" ("+fmt(alt.price)+")? Quer que eu coloque na sacola?");}
+  setPending({type:"item_offer",id:li.id,extra:extraTxt});
+  return memReply("item","anotei "+extraTxt+" e ofereci o "+li.name+" já "+extraTxt+".",
+   "Anotado: "+extraTxt+". Quer que eu coloque o "+li.name+" ("+fmt(li.price)+") na sacola já "+extraTxt+"?");}
+ if(explicitOk){
+  chatMem.lastItem=explicit;
+  setPending({type:"item_offer",id:explicit.id,extra:extraTxt});
+  return memReply("item","anotei "+extraTxt+" e confirmei o "+explicit.name+" antes de colocar na sacola.",
+   "Anotado: "+extraTxt+". Quer que eu coloque o "+explicit.name+" ("+fmt(explicit.price)+") na sacola já "+extraTxt+"?");}
+ if(has("acai")||ings.every(i=>ACAI_ING.includes(i)))
+  return askEscolha([21,22,23],extraTxt,
+   "Anotado: "+extraTxt+", vai na observação do açaí. Qual tamanho tu quer? Me diz o número:");
+ if(has("dog","cachorro quente"))
+  return askEscolha([16,17,18,19].filter(id=>!ings.some(i=>itemHasIngName(ITEMS.find(x=>x.id===id),i))),extraTxt,
+   "Anotado: "+extraTxt+", vai na observação do pedido. Qual dog tu quer? Me diz o número ou o nome:");
+ return askEscolha(xisOptsSem(ings),extraTxt,
+  pick("neg_ing",[
+   "Anotado: "+extraTxt+", vai na observação do pedido. Qual xis tu quer? Me diz o número ou o nome:",
+   "Fechado, "+extraTxt+" anotado. E o xis vai ser qual? Me diz o número ou o nome:"]));}
+function complaintFlow(raw,q,has,words,negs){
+ let ings=negs.filter(n=>n.kind==="ing").map(n=>n.obj);
+ if(!ings.length){
+  if(has("acebolado"))ings=["cebola"];
+  else ings=INGREDIENTS.filter(i=>q.includes(" "+i+" "));}
+ const extras=ings.map(i=>"sem "+(ING_DISPLAY[i]||i));
+ extras.forEach(noteObs);
+ const extraTxt=extras.join(", ");
+ /* tira o item errado que o CHAT colocou (nome/keys com o ingrediente) */
+ const removed=[];
+ for(const ing of ings){
+  const ids=[...new Set((chatMem.botAdded||[]).filter(id=>{
+   const it=ITEMS.find(x=>x.id===id);
+   return it&&itemHasIngName(it,ing)&&cartQty(id)>0;}))];
+  for(const id of ids){
+   while(cartQty(id)>0&&(chatMem.botAdded||[]).includes(id)){
+    setQty(id,-1);botForget(id);}
+   const it=ITEMS.find(x=>x.id===id);
+   if(it&&!removed.includes(it.name))removed.push(it.name);}}
+ const sorry=pick("desculpa",[
+  "Desculpa, tu tem razão — eu entendi errado.",
+  "Foi mal, erro meu — tu tinha falado certinho."]);
+ if(removed.length){
+  const lead=sorry+" Tirei o "+removed.join(", ")+" da tua sacola"+
+   (extraTxt?". Anotado: "+extraTxt:"")+". ";
+  if(cartCount()>0)
+   return memReply("pedido","pedi desculpa, tirei o item errado da sacola e anotei "+extraTxt+".",
+    lead+"Tua sacola ficou em "+fmt(cartTotal())+". Quer mais alguma coisa ou já fecho contigo?");
+  return askEscolha(xisOptsSem(ings),extraTxt||null,
+   lead+"Qual xis tu quer? Me diz o número ou o nome:");}
+ const entries=cartEntries();
+ const nameMatch=entries.find(e=>ings.some(i=>itemHasIngName(e.it,i)));
+ if(nameMatch){
+  const alt=altItemFor(ings[0]);chatMem.lastItem=alt;
+  setPending({type:"item_offer",id:alt.id,extra:extraTxt,swapFrom:nameMatch.it.id});
+  return memReply("pedido","pedi desculpa e ofereci trocar o "+nameMatch.it.name+" pelo "+alt.name+" "+extraTxt+".",
+   sorry+" Anotado: "+extraTxt+". O "+nameMatch.it.name+" que tá na tua sacola vem com "+ings[0]+
+   " — quer que eu troque ele pelo "+alt.name+" "+extraTxt+" ("+fmt(alt.price)+")?");}
+ if(entries.length)
+  return memReply("pedido","pedi desculpa e anotei "+extraTxt+" na observação do pedido, sem mexer nos itens da sacola.",
+   sorry+(extraTxt?" Anotado agora: "+extraTxt+", vai na observação do pedido.":"")+
+   " Tua sacola segue em "+fmt(cartTotal())+". Quer mais alguma coisa ou já fecho contigo?");
+ if(ings.length)
+  return askEscolha(xisOptsSem(ings),extraTxt,
+   sorry+" Anotado: "+extraTxt+", vai na observação do pedido. Qual xis tu quer? Me diz o número ou o nome:");
+ setPending({type:"ajuda"});
+ return memReply("pedido","pedi desculpa e perguntei o que corrigir.",
+  sorry+" Me diz o que tu quer corrigir: tirar algum item, trocar o sabor ou anotar alguma observação (tipo sem cebola)?");}
+const NEG_DISPLAY={acai:"açaí",hamburguer:"hambúrguer",refri:"refri",refrigerante:"refrigerante",
+ guarana:"guaraná",agua:"água",promocao:"promoção",cupom:"cupom",desconto:"desconto",
+ tele:"tele",entrega:"entrega",delivery:"entrega",cartao:"cartão",dinheiro:"dinheiro",
+ troco:"troco",pix:"Pix",xis:"xis",dog:"dog","cachorro quente":"dog",coca:"Coca",
+ "coca cola":"Coca",fruki:"Fruki",cerveja:"cerveja",budweiser:"Budweiser",
+ kit:"kit",combo:"kit",fritas:"fritas","batata frita":"fritas",misto:"xis misto",
+ portuguesa:"xis à portuguesa",carne:"carne",frango:"frango"};
+function otherNegFlow(raw,q,has,words,neg){
+ const obj=neg.obj,disp=NEG_DISPLAY[obj]||obj;
+ /* "não quero pizza, quero um xis misto": o pedido positivo manda */
+ const explicit=findItem(raw);
+ if(explicit&&positiveAfter(q,neg.end))return addAndConfirm(explicit,null);
+ /* "não quero o xis da sacola": tirar da sacola de verdade */
+ if(has("sacola")){
+  const catMap={acai:4,xis:0,dog:2,"cachorro quente":2,kit:1,combo:1,fritas:3,
+   "batata frita":3,coca:5,"coca cola":5,refri:5,refrigerante:5,guarana:5,
+   fruki:5,cerveja:5,budweiser:5,agua:5};
+  const entries=cartEntries();
+  const match=obj==="misto"?entries.find(e=>e.it.id===9):
+   obj==="portuguesa"?entries.find(e=>e.it.id===8):
+   catMap[obj]!==undefined?entries.find(e=>e.it.cat===catMap[obj]):null;
+  if(match){setQty(match.it.id,-1);botForget(match.it.id);
+   return memReply("pedido","tirei "+match.it.name+" da tua sacola; o novo total é "+fmt(cartTotal())+".",
+    "Tirei "+match.it.name+" da tua sacola. Novo total: "+fmt(cartTotal())+
+    (cartCount()>0?". Quer mais alguma coisa ou já fecho contigo?":", sacola vazia agora. Quer montar de novo?"));}}
+ if(neg.kind==="flavor"){
+  if(obj==="carne")
+   return askEscolha([2,4,18,23],null,
+    "Sem carne então! Tem xis de frango e de calabresa a partir de R$ 23,90, dog com bacon e açaí. Qual tu quer? Me diz o número ou o nome:");
+  return askEscolha([1,4,7,9],null,
+   "Sem frango então! Tem xis de carne e de calabresa a partir de R$ 23,90, bacon e o misto. Qual tu quer? Me diz o número ou o nome:");}
+ if(neg.kind==="fora")
+  return askEscolha([9,18,23],null,
+   "Beleza, sem "+disp+" — aliás, "+disp+" a Magnus nem faz; o forte aqui é xis prensado, dog e açaí. Quer um desses? Me diz o número ou o nome:");
+ if(neg.kind==="tele")
+  return memReply("endereco_loja",topicExplain("endereco_loja",q,null),
+   "Sem tele então: dá pra retirar aqui na loja, Rua Hipica, 1085, Vila Tupã, em Alvorada, e a loja combina o horário de retirada contigo no fechamento. Quer montar o pedido pra retirada?");
+ if(neg.kind==="promo")
+  return askEscolha([9,10,7,16,23],null,
+   "Sem "+disp+", fechado — aqui é preço à vista, sem letra miúda. Os mais pedidos são esses, quer um? Me diz o número ou o nome:");
+ if(neg.kind==="pay"){
+  if(obj==="troco")
+   return memReply("pagamento","anotei: pagamento em dinheiro sem troco.",
+    "Anotado: sem troco, valor certinho na entrega. Quer montar o pedido?");
+  const resto={pix:"cartão Visa, Master, Elo ou Hiper e dinheiro com troco",
+   cartao:"Pix e dinheiro com troco",dinheiro:"Pix e cartão Visa, Master, Elo ou Hiper"}[obj];
+  return memReply("pagamento","sem "+disp+"; o resto segue valendo: "+resto+".",
+   "Sem "+disp+", tranquilo — aceita "+resto+", tu escolhe no fechamento. Quer montar o pedido?");}
+ /* categoria/item excluído: oferece o resto, nunca o negado */
+ const offers={
+  acai:[[9,10,7,16],"Sem açaí então! Vai de xis ou dog — os que mais saem são esses. Qual tu quer? Me diz o número ou o nome:"],
+  xis:[[16,18,20,23],"Sem xis então! Tem dog, fritas e açaí. Qual tu quer? Me diz o número ou o nome:"],
+  dog:[[9,10,7,23],"Sem dog então! Vai de xis ou açaí. Qual tu quer? Me diz o número ou o nome:"],
+  "cachorro quente":[[9,10,7,23],"Sem dog então! Vai de xis ou açaí. Qual tu quer? Me diz o número ou o nome:"],
+  coca:[[29,31,32],"Sem Coca então! De bebida tem Fruki Guaraná e água com ou sem gás. Qual tu quer? Me diz o número ou o nome:"],
+  "coca cola":[[29,31,32],"Sem Coca então! De bebida tem Fruki Guaraná e água com ou sem gás. Qual tu quer? Me diz o número ou o nome:"],
+  refri:[[31,32],"Sem refri então! Tem água com gás e sem gás, geladinha. Qual tu quer? Me diz o número ou o nome:"],
+  refrigerante:[[31,32],"Sem refrigerante então! Tem água com gás e sem gás, geladinha. Qual tu quer? Me diz o número ou o nome:"],
+  guarana:[[24,26,31],"Sem guaraná então! Tem Coca-Cola lata e 600ml e água com gás. Qual tu quer? Me diz o número ou o nome:"],
+  fruki:[[24,26,31],"Sem Fruki então! Tem Coca-Cola lata e 600ml e água com gás. Qual tu quer? Me diz o número ou o nome:"],
+  cerveja:[[24,29,31],"Sem cerveja então! Tem Coca-Cola, Fruki Guaraná e água com gás. Qual tu quer? Me diz o número ou o nome:"],
+  budweiser:[[24,29,31],"Sem Budweiser então! Tem Coca-Cola, Fruki Guaraná e água com gás. Qual tu quer? Me diz o número ou o nome:"],
+  agua:[[24,26,29],"Sem água então! Tem Coca-Cola lata e 600ml e Fruki Guaraná. Qual tu quer? Me diz o número ou o nome:"],
+  kit:[[1,9,16,23],"Sem kit então, item avulso mesmo: xis, dog e açaí a partir de R$ 12,90. Qual tu quer? Me diz o número ou o nome:"],
+  combo:[[1,9,16,23],"Sem kit então, item avulso mesmo: xis, dog e açaí a partir de R$ 12,90. Qual tu quer? Me diz o número ou o nome:"],
+  fritas:[[9,16,23],"Sem fritas então! Vai de xis, dog ou açaí. Qual tu quer? Me diz o número ou o nome:"],
+  "batata frita":[[9,16,23],"Sem fritas então! Vai de xis, dog ou açaí. Qual tu quer? Me diz o número ou o nome:"],
+  misto:[[1,2,4,7],"Sem o misto então! Os outros xis são esses. Qual tu quer? Me diz o número ou o nome:"],
+  portuguesa:[[1,2,4,9],"Sem o à portuguesa então! Os outros xis são esses. Qual tu quer? Me diz o número ou o nome:"]};
+ const offer=offers[obj];
+ if(offer)return askEscolha(offer[0],null,offer[1]);
+ return null;}
+function negationFlow(raw,q,has,words){
+ const negs=findNegations(q);
+ if(isComplaint(q))return complaintFlow(raw,q,has,words,negs);
+ if(!negs.length)return null;
+ const ings=negs.filter(n=>n.kind==="ing").map(n=>n.obj);
+ /* "tira o xis da sacola" é remoção da sacola, fluxo próprio */
+ if(!ings.length&&has("sacola","pedido")&&
+    has("tira","tirar","remove","remover","retira","retirar"))return null;
+ /* "sem refri"/"sem coca" escolhendo kit é escolha, não exclusão */
+ const p=chatMem.pending;
+ if(!ings.length&&p&&p.type==="escolha"&&p.options&&p.options.includes(11)&&
+    negs.some(n=>["refri","refrigerante","coca","coca cola"].includes(n.obj)))return null;
+ if(ings.length)return ingredientNegFlow(raw,q,has,words,ings,negs);
+ return otherNegFlow(raw,q,has,words,negs[0]);}
 function directFlow(raw,q,has,words){
  const qn=q.trim();
+ /* negação e reclamação primeiro: nunca viram pedido do termo negado */
+ const negR=negationFlow(raw,q,has,words);
+ if(negR!==null)return negR;
+ /* sim/não soltos, sem pergunta pendente: nunca "não achei" */
+ if(!chatMem.pending&&words.length<=2&&isYes(q,has,words,raw))return montarText();
+ if(!chatMem.pending&&words.length<=2&&isNo(q,has,words,raw))return naoText();
  /* "manda o cardápio": mostrar/levar ao cardápio, NUNCA adicionar item.
     (Print 20h12: colocou Coca na sacola sozinha. Zero tolerância.) */
  if(has("cardapio","menu")&&has("manda","mostra","mostrar","ver","quero","pedi","pedir","aqui","passa","envia")&&!findItem(raw)){
@@ -1382,23 +1674,10 @@ function directFlow(raw,q,has,words){
    const ids=matches.map(e=>e.it.id);
    setPending({type:"remover",options:ids});
    return "Na tua sacola tem mais de um desses. Qual tu quer tirar? Me diz o número:\n"+optionsText(ids);}
-  const e=matches[0];setQty(e.it.id,-1);
+  const e=matches[0];setQty(e.it.id,-1);botForget(e.it.id);
   return memReply("pedido","tirei "+e.it.name+" da tua sacola; o novo total é "+fmt(cartTotal())+".",
    "Tirei "+e.it.name+" da tua sacola. Novo total: "+fmt(cartTotal())+
    (cartCount()>0?". Quer mais alguma coisa ou já fecho contigo?":", sacola vazia agora. Quer montar de novo?"));}
- /* tirar ingrediente: observação "sem X", nunca o item com MAIS disso */
- const ingM=q.match(/ (?:tirar|tira|remove|remover|sem) (?:o |a )?(cebola|milho|alface|tomate|ervilha|ketchup|mostarda|ovo|queijo|mucarela|maionese|bacon|calabresa|pimentao) /);
- if(ingM&&has("tirar","tira","remove","remover","sem","da pra","pode")){
-  const ing=ingM[1],extra="sem "+ing;
-  const p=chatMem.pending;
-  if(p&&p.type==="escolha"&&p.options)
-   return askEscolha(p.options,extra,
-    "Dá pra tirar "+ing+" sim, anoto \""+extra+"\" na observação do pedido. E qual vai ser? Me diz o número ou o nome:");
-  if(chatMem.lastItem&&chatMem.lastTopic==="item"){
-   const li=chatMem.lastItem;setPending({type:"item_offer",id:li.id,extra});
-   return "Dá pra tirar "+ing+" sim — no "+li.name+" vai anotado \""+extra+"\" na observação. Quer que eu coloque na sacola já "+extra+"?";}
-  return askEscolha([1,2,4,9],extra,
-   "Dá pra tirar "+ing+" sim, vai anotado \""+extra+"\" na observação do pedido. Qual xis tu quer? Me diz o número ou o nome:");}
  /* "esse aqui" sozinho: perguntar qual, nunca chutar item */
  if(words.length<=3&&has("esse aqui","este aqui","esse","este")&&!has("quero","manda","coloca")){
   const p=chatMem.pending;
