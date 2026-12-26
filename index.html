@@ -32,10 +32,20 @@ header{position:sticky;top:0;z-index:60;background:rgba(18,10,24,.88);backdrop-f
 .hero .kicker{color:var(--gold2);font-weight:800;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
 .hero h1{font-family:Fraunces,serif;font-weight:650;font-size:clamp(28px,6vw,46px);line-height:1.08;margin:6px 0}
 .hero p{color:#e9dcf5;max-width:560px;font-size:14.5px}
-.infobar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
-.pill{display:flex;gap:8px;align-items:center;background:rgba(247,238,252,.06);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600}
-.pill svg{width:16px;height:16px;color:var(--gold)}
-.dotopen{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(37,211,102,.18)}
+.infostrip{display:grid;grid-template-columns:1fr 1fr;margin:14px 0 4px;background:linear-gradient(135deg,rgba(124,45,142,.35),rgba(34,20,51,.92) 55%);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.infocell{padding:14px 16px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.infocell:nth-child(odd){border-right:1px solid rgba(245,185,33,.14)}
+.infocell:nth-child(-n+2){border-bottom:1px solid rgba(245,185,33,.14)}
+.infocell .lab{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.infocell .lab svg{width:15px;height:15px;color:var(--gold);flex:none}
+.infocell .val{font-weight:800;font-size:15.5px;line-height:1.25}
+.infocell .val small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.infocell.tempo .val{color:var(--gold2);font-size:21px;letter-spacing:-.01em}
+.dotopen{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(37,211,102,.18);flex:none}
+.dotopen.closed{background:#ff6b6b;box-shadow:0 0 0 4px rgba(255,107,107,.16)}
+@media(min-width:720px){.infostrip{grid-template-columns:repeat(4,1fr)}
+.infocell:nth-child(-n+2){border-bottom:0}
+.infocell:not(:last-child){border-right:1px solid rgba(245,185,33,.14)}}
 .search{margin:16px 0 6px;display:flex;gap:10px;align-items:center;background:rgba(247,238,252,.06);border:1px solid var(--line);border-radius:16px;padding:0 16px}
 .search svg{width:19px;height:19px;color:var(--muted);flex:none}
 .search input{flex:1;background:none;border:0;outline:0;color:var(--cream);font:inherit;padding:15px 0}
@@ -174,11 +184,11 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:28px 16px 8
 <p>Preço à vista, pedido organizado e atendimento respondendo na hora — direto da Vila Tupã pra tua casa.</p></div>
 </section>
 
-<div class="infobar">
-<span class="pill"><span class="dotopen"></span><span id="openLabel">Aberto até 23h59</span></span>
-<span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Entrega 50min – 1h30</span>
-<span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>Rua Hipica, 1085 — Vila Tupã</span>
-<span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Sem pedido mínimo</span>
+<div class="infostrip" aria-label="Informações da loja">
+<div class="infocell"><span class="lab"><span class="dotopen" id="openDot"></span>Agora</span><span class="val" id="openLabel">Aberto até 23h59</span></div>
+<div class="infocell tempo"><span class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Tempo de entrega</span><span class="val">50min – 1h30</span></div>
+<div class="infocell"><span class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Pedido</span><span class="val">Sem pedido mínimo</span></div>
+<div class="infocell"><span class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>Pagamento</span><span class="val">Pix, cartão e dinheiro<small>Crédito, débito ou troco</small></span></div>
 </div>
 
 <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -990,10 +1000,12 @@ function sendChat(){const inp=document.getElementById("chatInput");const v=inp.v
 /* horário ao vivo */
 (function(){const now=new Date(),d=now.getDay(),mins=now.getHours()*60+now.getMinutes();
  const openDays=[1,2,3,5,6];
- const el=document.getElementById("openLabel");
- if(openDays.includes(d)&&mins>=19*60)el.textContent="Aberto agora • até 23h59";
- else if(openDays.includes(d))el.textContent="Abre hoje às 19h • até 23h59";
- else el.textContent="Hoje a chapa descansa • volta às 19h no próximo dia de funcionamento";})();
+ const el=document.getElementById("openLabel"),dot=document.getElementById("openDot");
+ const dayNames=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+ let next=d;do{next=(next+1)%7;}while(!openDays.includes(next));
+ if(openDays.includes(d)&&mins>=19*60)el.textContent="Aberto até 23h59";
+ else if(openDays.includes(d)){el.textContent="Abre hoje às 19h";if(dot)dot.classList.add("closed");}
+ else{el.textContent="Fechado hoje — volta "+dayNames[next]+" às 19h";if(dot)dot.classList.add("closed");}})();
 
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("in");}),{threshold:.12});
 document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
