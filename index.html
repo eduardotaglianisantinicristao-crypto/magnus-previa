@@ -783,7 +783,7 @@ function answerCore(raw){
  /* reclamação e problema vêm antes de tudo */
  if(has("reclamacao","reclamar","veio errado","pedido errado","faltou","trocaram","atrasou","atrasado","ninguem responde","problema com meu pedido","meu pedido nao chegou","cancelar meu pedido","cancelar pedido","devolucao","reembolso")||(has("meu pedido")&&has("demorando","atraso","problema")))
   return pick("reclama",[
-   "Poxa, desculpa por isso — não é assim que a Magnus quer te atender. Chama a loja direto no WhatsApp com teu nome e o que aconteceu, que eles resolvem contigo na hora. Quer que eu te passe o endereço e o horário também?",
+   "Poxa, desculpa por isso — não é assim que a Magnus quer te atender. Chama a loja direto no WhatsApp com teu nome e o que aconteceu, que eles resolvem contigo na hora. Quer que eu te ajude com mais alguma coisa do pedido por aqui?",
    "Sinto muito pelo transtorno. Pra resolver rápido, fala com a loja no WhatsApp contando o problema e o nome do pedido — é lá que eles conseguem corrigir. Posso te ajudar com mais alguma coisa por aqui?"]);
  if(has("obrigado","obrigada","valeu","brigado","brigada")){
   chatMem.justThanked=true;
@@ -1650,7 +1650,7 @@ function newFlow(raw,q,has,words){
    "Poxa, desculpa pela espera. O prazo da tele é de 50min a 1h30 — se já passou disso, chama a loja direto no WhatsApp com teu nome que eles conferem onde tá teu pedido na hora. Por aqui eu não consigo ver o motoboy.");
  if(has("chegou frio","veio frio","lanche frio","comida fria","chegou amassado","veio amassado","vazou","vazado","derramou"))
   return R("reclamacao","chegou frio/amassado/vazado: desculpa e loja resolve no WhatsApp com foto, se der.",
-   "Assim não era pra ter chegado, desculpa. Manda uma foto pra loja no WhatsApp com teu nome que eles resolvem contigo — refazer, completar ou devolver o valor do item, conforme o caso. Quer que eu te passe o endereço e o horário também?");
+   "Assim não era pra ter chegado, desculpa. Manda uma foto pra loja no WhatsApp com teu nome que eles resolvem contigo — refazer, completar ou devolver o valor do item, conforme o caso. Quer que eu te ajude com mais alguma coisa do pedido por aqui?");
  if(has("batata murcha","veio murcha","chegou murcha","fritas murcha","chega murcha","vem murcha"))
   return R("reclamacao","batata murcha é reclamação: loja resolve no WhatsApp; fritas sofrem na tele.",
    "Poxa, desculpa — fritas sofrem na tele, mas murcha demais não é o padrão. Chama a loja no WhatsApp com teu nome que eles resolvem contigo. Se for pedir de novo, o xis prensado viaja bem melhor que a porção.");
@@ -1785,8 +1785,176 @@ function newFlow(raw,q,has,words){
   return R("humano","equipe/dono é pelo WhatsApp da loja; por aqui adianto preço, tele e sacola.",
    "Pra falar com a equipe da Magnus, chama a loja no WhatsApp — é lá que eles atendem pessoalmente (no Instagram é @magnusacaielanches). Por aqui eu já resolvo preço, tele, horário e monto tua sacola pra adiantar. Quer adiantar comigo?");
  return null;}
+/* Pedido composto com quantidade (conferência ao vivo 26/12/2026, 20h44):
+   "2 xis carne e um dog" logo depois de uma oferta pendente (cerveja)
+   só descrevia o Xis Carne, sem adicionar nada. Pedido novo tem
+   prioridade sobre a pergunta pendente — o item da pendente só entra
+   se o cliente disser "esse/sim". Todos os itens entram, com a
+   quantidade de cada um, com ou sem "quero", com observação e com
+   item negado no meio (negado não entra, o resto entra). */
+function compoundOrderFlow(raw,q,has,words){
+ const qn=(" "+norm(raw).replace(/([a-z])\1{2,}/g,"$1").replace(/[^a-z0-9,+]+/g," ").trim()+" ")
+  .trim().replace(/\b(\d{1,2})x\b/g,"$1")
+  .replace(/\s+(pra|para) (rua|avenida|av|travessa|alameda) /g,", $2 ")
+  .replace(new RegExp("\\s+(pra|para) (?=("+BAIRROS.map(b=>b[0]).join("|")+")\\b)","g"),", ");
+ if(isComplaint(q))return null;
+ if(has("quero saber","quero ver","quero conhecer","quanto","preco","valor","custa",
+   "qual","como","onde","quando","porque","aceita","aceitam","alergia","alergico",
+   "gluten","lactose","vegano","vegetariano","ontem","comi","passei mal","se eu",
+   "da sacola","troca","trocar","cancela","cancelar","repetir meu pedido"))return null;
+ if(/^tem /.test(qn))return null;
+ const wholeVerb=has("quero","manda","coloca","adiciona","bota","pede","me ve",
+   "vou querer","gostaria","preciso de","adiciona ai","coloca ai");
+ const byId=id=>ITEMS.find(i=>i.id===id);
+ const parts=qn.split(/\s*(?:,|\+|\be\b)\s*/).filter(p=>p.trim());
+ if(parts.length<1)return null;
+ const found=new Map();let partCount=0;
+ const obs=[],excluded=[],fora=[],unknown=[];let askAfter=null;
+ const addFound=(it,qty,generic,mais)=>{
+  partCount++;
+  const cur=found.get(it.id)||{it,qty:0,generic:false,mais:false};
+  cur.qty+=qty;cur.generic=cur.generic||!!generic;cur.mais=cur.mais||!!mais;
+  found.set(it.id,cur);};
+ const qtyOf=(positive,it)=>{
+  const p=" "+positive+" ";
+  const numVal=s=>NUM_WORDS[s]||parseInt(s,10)||1;
+  let m=null;
+  if(it.cat===1)m=p.match(/ (um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|\d{1,2}) kits? /);
+  else m=p.match(/ (um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|\d{1,2}) (xis|dog|dogs|coca|acai|fritas|refri|refris|refrigerante|refrigerantes|agua|cerveja|budweiser|fruki|guarana|carne|frango|calabresa|bacon|misto|portuguesa|acebolado|desse|dessa|esse|este) /);
+  if(m)return Math.min(numVal(m[1]),20);
+  const trail=positive.match(/ (\d{1,2})$/);
+  if(trail&&it.cat!==1&&it.cat!==4&&!/600|700|300|500|litros|salsicha/.test(positive))
+   return Math.min(parseInt(trail[1],10),20);
+  return 1;};
+ for(const partRaw of parts){
+  let part=partRaw.trim();
+  if(!part)continue;
+  const mais=/^(mais|outro|outra) /.test(part);
+  part=part.replace(/^(mais|outro|outra) /,"");
+  const pq=" "+part+" ";
+  const hasP=(...ps)=>ps.some(x=>pq.includes(" "+x+" "));
+  /* partes que não são item: troco, pagamento, endereço, gentileza */
+  if(/^(troco|pix|cartao|dinheiro|no pix|no cartao|em dinheiro|entrega|tele|retirada|pra viagem|por favor|obrigado|obrigada|sem pressa|pra hoje|para hoje|pra agora|para agora|pra mim|para mim|numero \d+|rua |avenida |av |travessa |alameda |estrada |beco )/.test(part)||
+     (findBairroIn(pq)&&!findItem(part)&&!/ (dog|dogs|xis|coca|acai|kit|fritas|refri|refris|cerveja|cervejas|agua) /.test(pq)))continue;
+  if(/^(pra|para) (minha|meu) /.test(part))continue;
+  const negs=findNegations(pq);
+  const ingNegs=negs.filter(n=>n.kind==="ing");
+  ingNegs.forEach(n=>{const o="sem "+(ING_DISPLAY[n.obj]||n.obj);
+   if(!obs.includes(o))obs.push(o);});
+  const startsNeg=/^(nao quero|nao queria|nao quer|nao gosto|nao como|nao bebo|nada de|odeio|detesto|dispensa|dispenso|sem|tira|tirar|remove|remover|retira|retirar|fora com) /.test(part);
+  const positive=stripNegations(pq).trim()
+   .replace(/\bkits\b/g,"kit").replace(/\bcombos\b/g,"combo")
+   .replace(/\bcervejas\b/g,"cerveja").replace(/\bcocas\b/g,"coca")
+   .replace(/\baguas\b/g,"agua").replace(/\bacais\b/g,"acai");
+  /* item/categoria negado: não entra; o resto do pedido entra */
+  const hardNegs=negs.filter(n=>n.kind!=="ing");
+  if(hardNegs.length&&startsNeg&&!/(quero|manda|coloca|adiciona) (um|uma|dois|duas|\d|xis|dog|acai|kit|coca)/.test(positive)){
+   hardNegs.forEach(n=>{if(n.kind==="fora"){if(!fora.includes(n.obj))fora.push(n.obj);}
+    else if(!excluded.includes(n.obj))excluded.push(n.obj);});
+   continue;}
+  /* observação sozinha: "sem cebola", "sem milho no xis carne" */
+  if(startsNeg&&ingNegs.length&&!/(quero|manda|coloca|adiciona|bota|pede) /.test(positive))continue;
+  /* acompanhamento/ingrediente solto: "e granola", "com leite ninho" */
+  const ingSolo=INGREDIENTS.find(i=>part===i||part==="com "+i)||
+   (part==="leite ninho"||part==="com leite ninho"?"leite ninho":null);
+  if(ingSolo&&parts.length>1){const o="com "+(ING_DISPLAY[ingSolo]||ingSolo);
+   if(!obs.includes(o))obs.push(o);continue;}
+  /* "esse/sim" explícito: aí sim o item da pendente entra */
+  const pend=chatMem.pending;
+  if(/^(esse|este|isso|esse mesmo|sim|quero esse|coloca esse|manda esse|\d{1,2} desse|\d{1,2} dessa|desse|dessa)$/.test(part)){
+   if(pend&&pend.type==="item_offer"&&pend.id){
+    const it=byId(pend.id);addFound(it,qtyOf(part,it),false,mais);continue;}
+   if(chatMem.lastItem&&/^(esse|este|isso|esse mesmo)$/.test(part)){
+    addFound(chatMem.lastItem,1,false,mais);continue;}
+   unknown.push(part);continue;}
+  /* escolha da lista pendente + outro item: "o de 4 e uma coca lata" */
+  if(pend&&pend.options&&pend.options.length&&part.split(" ").length<=4&&
+     /^(o |a )?(de )?\d{1,2}$/.test(part)){
+   const it=resolveEscolha(pend,pq,hasP,part.split(" "),part);
+   if(it){addFound(it,1,false,mais);continue;}}
+  if(/^(igual|o mesmo|a mesma)$/.test(part)){
+   const entries=cartEntries();
+   if(entries.length){addFound(entries[entries.length-1].it,1,false,true);continue;}
+   unknown.push(part);continue;}
+  let it=findItem(positive);
+  if(it&&it.cat===1&&!/ (kit|combo) /.test(" "+positive+" "))it=null;
+  let generic=null;
+  if(!it){
+   if(hasP("dog","dogs","cachorro quente")){it=byId(16);generic="dog";}
+   else if(hasP("xis")){it=byId(1);generic="xis";}
+   else if(hasP("refri","refris","refrigerante","refrigerantes")){it=byId(24);generic="refri";}
+   else if(hasP("coca")){it=byId(24);generic="coca";}
+   else if(hasP("acai")){it=byId(21);generic="acai";}
+   else if(hasP("cerveja","bud","budweiser"))it=byId(30);
+   else if(hasP("fritas","batata frita"))it=byId(20);
+   else if(hasP("agua")){it=byId(32);generic="agua";}
+   else if(hasP("kit","combo")){askAfter="kit";continue;}
+   else if(hasP("bebida","bebidas")){askAfter="bebida";continue;}
+   else{
+    const foraItem=["pizza","hamburguer","burger","sushi","temaki","pastel","esfiha",
+     "sorvete","frozen","fanta","coracao","yakisoba","lasanha","marmita","tapioca","salada"]
+     .find(f=>hasP(f));
+    if(foraItem){if(!fora.includes(foraItem))fora.push(foraItem);continue;}
+    unknown.push(part);continue;}}
+  /* sabor negado dentro do item: "xis sem frango" não é Xis Frango */
+  if(hardNegs.some(n=>itemHasIngName(it,n.obj))){
+   if(it.cat===0){it=byId(1);generic="xis";}
+   else if(it.cat===2){it=byId(16);generic="dog";}
+   else{hardNegs.forEach(n=>{if(!excluded.includes(n.obj))excluded.push(n.obj);});continue;}}
+  addFound(it,qtyOf(positive,it),generic,mais);
+ }
+ if(!partCount)return null;
+ if(partCount===1){
+  const f=[...found.values()][0];
+  const hasExtra=askAfter||fora.length||excluded.length;
+  if(unknown.length)return null;
+  if(f.generic&&f.qty<2&&!f.mais&&!hasExtra)return null;
+  if(!wholeVerb&&f.qty<2&&!f.mais&&!hasExtra)return null;
+  if(words.length>14&&!hasExtra&&!f.mais)return null;
+ }
+ obs.forEach(noteObs);
+ /* troco e endereço ditos junto do pedido ficam guardados */
+ const trocoM=qn.match(/troco (?:pra|para|de)? ?(?:r\$ ?)?(\d+(?:[.,]\d{1,2})?)/);
+ if(trocoM){chatMem.trocoPara=parseFloat(trocoM[1].replace(",","."));
+  chatMem.trocoAck=false;fillCheckoutFromMem();}
+ let addrTxt="";
+ const addr=parseAddress(raw,q,has);
+ if(addr.street){chatMem.street=addr.street;
+  if(addr.number)chatMem.number=addr.number;
+  if(addr.comp)chatMem.comp=addr.comp;
+  if(addr.bairro){chatMem.bairro=addr.bairro;chatMem.bairroRaw=null;}
+  fillCheckoutFromMem();
+  addrTxt=" Endereço anotado: "+addressLabel()+
+   (chatMem.bairro?"; com a tele pra "+chatMem.bairro[1]+" ("+fmt(chatMem.bairro[2])+
+    "), fica "+fmt(cartTotal()+[...found.values()].reduce((s,f)=>s+f.it.price*f.qty,0)+chatMem.bairro[2])+" no total":"")+".";}
+ else if(addr.bairro&&has("pra","para","moro","bairro","entrega","tele")){
+  chatMem.bairro=addr.bairro;chatMem.bairroRaw=null;fillCheckoutFromMem();
+  addrTxt=" Bairro anotado: "+addr.bairro[1]+", tele de "+fmt(addr.bairro[2])+".";}
+ const list=[...found.values()];
+ list.forEach(f=>{for(let i=0;i<f.qty;i++)botAdd(f.it.id);});
+ chatMem.lastItem=list[list.length-1].it;
+ const lines=list.map(f=>f.qty+"x "+f.it.name+" ("+fmt(f.it.price*f.qty)+")");
+ const listTxt=lines.length>1?lines.slice(0,-1).join(", ")+" e "+lines[lines.length-1]:lines[0];
+ let tail=" Quer mais alguma coisa ou já fecho contigo?";
+ if(askAfter==="kit"){setPending({type:"pessoas",options:KIT_OPTS});
+  tail=" E o kit: quantas pessoas vão comer? Me diz o número que eu indico o tamanho certo.";}
+ else if(askAfter==="bebida"){setPending({type:"escolha",options:[24,25,26,27,28,29,30,31,32]});
+  tail=" E de bebida, qual tu quer? Me diz o número ou o nome:\n"+optionsText([24,25,26,27,28,29,30,31,32]);}
+ return memReply("pedido","coloquei "+listTxt+" na tua sacola; no fechamento tu confere endereço, tele e pagamento.",
+  "Pronto, coloquei na tua sacola: "+listTxt+". Total da sacola: "+fmt(cartTotal())+"."+
+  (obs.length?" Anotei na observação: "+obs.join(", ")+".":"")+
+  (excluded.length?" Não coloquei "+excluded.join(" nem ")+", como tu pediu.":"")+
+  (fora.length?" "+fora.map(f=>f.charAt(0).toUpperCase()+f.slice(1)).join(" e ")+
+   " a Magnus não faz, então não coloquei.":"")+
+  (unknown.length&&partCount>=2?" O item \""+unknown.join(", ")+
+   "\" eu não achei no cardápio, então não coloquei.":"")+
+  addrTxt+trocoNote()+tail);
+}
 function directFlow(raw,q,has,words){
  const qn=q.trim();
+ /* pedido composto novo tem prioridade sobre a pendente */
+ const compR=compoundOrderFlow(raw,q,has,words);
+ if(compR!==null)return compR;
  /* negação e reclamação primeiro: nunca viram pedido do termo negado */
  const negR=negationFlow(raw,q,has,words);
  if(negR!==null)return negR;
