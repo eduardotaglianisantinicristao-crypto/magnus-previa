@@ -620,9 +620,22 @@ const QICO={tele:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const QUICK=[[QICO.tele,"Quanto fica a tele?"],[QICO.relogio,"Tá aberto agora?"],[QICO.tag,"Quanto é o xis misto?"],[QICO.pix,"Aceita pix?"],[QICO.familia,"Tem kit pra família?"],[QICO.copo,"Tem açaí de quê tamanho?"]];
 document.getElementById("quick").innerHTML=QUICK.map(([ico,q])=>`<button onclick="ask('${q}')">${ico}${q}</button>`).join("");
 let greeted=false;
+/* Saudação pelo horário REAL do aparelho, madrugada incluída:
+   00h-05h59 e a partir das 18h = boa noite; 06h-11h59 = bom dia;
+   12h-17h59 = boa tarde. (Print de Eduardo, 27/12/2026, 00h13:
+   o chat abriu dizendo "Bom dia".) Loja fechada se diz com
+   honestidade, sem fingir que a chapa tá acesa. */
+function greetWord(date){const h=(date||new Date()).getHours();
+ return h>=18||h<6?"Boa noite":h>=12?"Boa tarde":"Bom dia";}
 function openChat(){openSheet("chatSheet");
- if(!greeted){greeted=true;const h=new Date().getHours();
-  say((h>=18?"Boa noite":h>=12?"Boa tarde":"Bom dia")+"! Sou o atendimento da Magnus. Posso te passar preço, montar teu pedido e tirar dúvida de entrega. O que tu tá pensando em pedir hoje?");
+ if(!greeted){greeted=true;
+  let status="Posso te passar preço, montar teu pedido e tirar dúvida de entrega.";
+  try{const s=openStatus(0);
+   status=s.open?"A chapa tá aberta até 23h59 — posso te passar preço, montar teu pedido e tirar dúvida de entrega.":
+    s.before?"Hoje a Magnus abre às 19h e vai até 23h59. Já posso te passar preço e deixar o pedido montado na sacola.":
+    "Agora a Magnus tá fechada — a chapa volta "+(s.nextName==="sábado"||s.nextName==="domingo"?"no ":"na ")+s.nextName+", às 19h. Mas já posso te passar preço e deixar o pedido montado na sacola.";
+  }catch(e){}
+  say(greetWord()+"! Sou o atendimento da Magnus. "+status+" O que tu tá pensando em pedir hoje?");
   if(typeof chatMem!=="undefined")chatMem.pending={type:"livre"};}}
 document.getElementById("chatFab").onclick=openChat;
 document.getElementById("menuChat").onclick=e=>{e.preventDefault();openChat();};
@@ -1112,7 +1125,7 @@ function answerInner(raw){
     "Falou! Precisando de xis, dog ou açaí, é só chamar aqui."]));
  if(words.length<=4&&has("oi","ola","opa","eai","e ai","bom dia","boa tarde","boa noite","fala ai","salve","blz","beleza")&&
     !has("tele","entrega","quanto","preco","horario","pix","cartao","xis","dog","acai","kit","aberto","taxa","pedido","abre","abrem","fecha","hoje","segunda","terca","quarta","quinta","sexta","sabado","domingo")){
-  const greet=has("boa noite")?"Boa noite":has("boa tarde")?"Boa tarde":has("bom dia")?"Bom dia":"Oi";
+  const greet=greetWord();
   if(chatMem.justThanked&&(greet==="Boa noite"||greet==="Boa tarde")){
    chatMem.justThanked=false;
    return memReply("despedida","te dei boa noite e deixei a porta aberta pra quando bater a fome de novo.",
@@ -2092,10 +2105,100 @@ function totalReply(raw,q,has){
  else t+=". A tele entra conforme o bairro — me passa o endereço que eu fecho a conta";
  return memReply("pedido","te passei o resumo da sacola com itens, observação e total com a tele do bairro.",
   t+". Quer mais alguma coisa ou já fecho contigo?");}
+/* Social antes de tudo (prints de Eduardo, 27/12/2026, 00h13):
+   saudação NUNCA é item inexistente ("Oii" caiu em "não achei no
+   cardápio") e xingo/reclamação NUNCA é busca de item ("Otario",
+   "Lixo de atendimento" idem). Saudação responde como chegada, com
+   a palavra certa pro horário real e o status honesto da loja;
+   xingo acolhe curto, pede desculpa sem se humilhar e oferece
+   ajuda + caminho pra loja. Pergunta pendente sobrevive aos dois:
+   cumprimentar ou xingar no meio do pedido não apaga a pergunta. */
+function socialFlow(raw,q,has,words){
+ const qn=q.trim();
+ const R=(topic,explain,text)=>memReply(topic,explain,text);
+ const keepPending=()=>{const p=chatMem.pending;
+  if(p&&p.type!=="livre")setPending(p);return p&&p.type!=="livre"?p:null;};
+ /* xingo / reclamação genérica (a específica — atraso, frio, errado,
+    faltou — segue nos fluxos próprios, que sabem o detalhe) */
+ const specific=has("atrasou","atrasado","demorando","nao chegou","veio errado",
+  "pedido errado","chegou frio","veio frio","faltou","faltando","amassado",
+  "vazou","murcha","reembolso","dinheiro de volta","veio faltando");
+ if(!specific&&has("otario","idiota","imbecil","burro","incompetente","lixo",
+   "merda","porcaria","vergonha","ridiculo","palhacada","safado","pilantra",
+   "ladrao","golpista","vagabundo","desgraca","inferno","caralho","porra",
+   "puta","fdp","vsf","tnc","se foder","vai se foder","pessimo","horrivel",
+   "decepcionado","decepcionada","frustrado","frustrada","revoltado",
+   "revoltada","indignado","indignada","nunca mais","atendimento ruim",
+   "atendimento pessimo","atendimento horrivel","lixo de atendimento",
+   "voces sao ruins","voces sao pessimos","sao muito ruins","muito ruim",
+   "bem ruim","lanche ruim","comida ruim","xis ruim","dog ruim","acai ruim",
+   "quero reclamar","vou reclamar","fazer reclamacao","reclamacao",
+   "ultima vez que peco","ultima vez que compro")){
+  const p=keepPending();
+  return R("reclamacao","reclamação/xingo: acolhi, pedi desculpa sem inventar status e passei o caminho da loja no WhatsApp.",
+   pick("xingo",[
+    "Poxa, desculpa por isso — não é assim que a Magnus quer te atender. Me conta o que aconteceu que eu tento resolver por aqui; se for do pedido, a equipe da loja resolve no WhatsApp com teu nome.",
+    "Sinto muito pelo transtorno. Pra resolver rápido, chama a loja direto no WhatsApp contando o que aconteceu — e por aqui eu sigo te ajudando com preço, tele e sacola.",
+    "Entendo tua frustração e peço desculpa. Quem resolve na hora é a equipe da loja no WhatsApp, com teu nome e o que aconteceu. Quer me contar o que foi pra eu adiantar por aqui?"])+
+   (p?" Teu pedido aqui segue do jeito que tava, sem mexer em nada.":""));}
+ /* agradecimento (com ou sem despedida junto) */
+ const thanksRe=/^(muito )?(obrigado+|obrigada+|brigado+|brigada+|valeu+|agradecido|agradecida)( mesmo| viu| ai)?( tchau+| boa noite| boa tarde| ate mais)?$/;
+ if(thanksRe.test(qn)){
+  chatMem.justThanked=true;keepPending();
+  const st=openStatus(0);
+  return R("despedida","te respondi por nada e deixei a porta aberta pra quando bater a fome de novo.",
+   pick("obrigado2",[
+    "Por nada! "+(st.open?"Se bater a fome de novo, a Magnus tá aberta até 23h59 hoje.":"Quando a chapa voltar, é só chamar aqui."),
+    "Imagina, tamo junto! Precisando de preço, tele ou montar outro pedido, tô aqui.",
+    "Valeu tu pela preferência! Quando quiser xis, dog ou açaí, chama aqui que eu monto."]));}
+ /* despedida: tchau de verdade; "boa noite" só é despedida depois
+    de agradecimento — com a loja aberta, é chegada (print 20h06) */
+ if(/^(tchau+|ate mais|ate logo|falou+|fui+|ate amanha)$/.test(qn)||
+    (chatMem.justThanked&&/^(boa noite|boa tarde)$/.test(qn))){
+  chatMem.justThanked=false;keepPending();
+  const st=openStatus(0);
+  return R("despedida","te dei tchau e deixei a porta aberta pra quando bater a fome de novo.",
+   pick("tchau2",[
+    greetWord()+" e até mais! "+(st.open?"A Magnus segue aberta até 23h59 hoje.":"Quando a fome apertar, a Magnus tá aqui a partir das 19h nos dias de funcionamento."),
+    "Falou! Precisando de xis, dog ou açaí, é só chamar aqui.",
+    "Até mais! Obrigado pela preferência — quando quiser montar outro pedido, tô aqui."]));}
+ /* saudação pura (com repetição, emoji já limpo na normalização,
+    "tudo bem?" junto): chegada, nunca item */
+ const greetRe=/^(o+i+e*|ola+|opa+|e ?a+i+|hey+|salve+|fala+ ai+|beleza|blz)? ?(bom dia+|boa tarde+|boa noite+|boa madrugada)? ?(gente|pessoal)? ?(tudo bem|tudo bom|beleza|blz|como vai|como voce esta|como ta|ta bem)?$/;
+ if((qn&&greetRe.test(qn)&&/[a-z]/.test(qn))||(/[👋🙋]/.test(raw)&&!/[a-z0-9]/.test(qn))){
+  const p=keepPending();
+  const st=openStatus(0);
+  const status=st.open?" A Magnus tá aberta até 23h59 hoje.":
+   st.before?" Hoje a Magnus abre às 19h e vai até 23h59.":
+   " Hoje a Magnus tá fechada — a chapa volta "+(st.nextName==="sábado"||st.nextName==="domingo"?"no ":"na ")+st.nextName+", às 19h.";
+  const hello=greetWord()+(chatMem.name?", "+chatMem.name:"")+"! ";
+  if(p){
+   const again=p.type==="item_offer"&&p.id?
+     "Quer que eu coloque o "+ITEMS.find(i=>i.id===p.id).name+" na sacola?":
+    p.type==="escolha"?"Me diz o número ou o nome da opção que tu quer.":
+    p.type==="pessoas"?"Quantas pessoas vão comer?":
+    p.type==="mostrar"?"Quer que eu te mostre os mais pedidos ou tu já sabe o que vai pedir?":
+    p.type==="montar"?"Quer montar o pedido agora?":
+    p.type==="mais_ou_fechar"?"Quer adicionar mais alguma coisa ou já fecho contigo?":
+    p.type==="categoria"?"Tu quer salgado, doce ou os dois?":
+    "Quer continuar de onde a gente parou?";
+   return R("saudacao","te cumprimentei sem apagar a pergunta que tava aberta e repeti o que faltava responder.",
+    pick("saudacao_pend",[
+     hello+"Que bom te ver por aqui."+status+" "+again,
+     hello+"Tudo bem por aí?"+status+" "+again,
+     hello+"Chegou bem na hora."+status+" "+again]));}
+  return R("saudacao","te cumprimentei, te passei o status da loja e perguntei se quer ver os mais pedidos ou se já sabe o que vai pedir.",
+   pick("saudacao2",[
+    hello+"Que bom te ver por aqui."+status+" Quer que eu te mostre os mais pedidos ou tu já sabe o que vai pedir?",
+    hello+"Chegou no lugar certo."+status+" Posso te passar preço, tele e horário, ou já monto teu pedido — por onde começamos?",
+    hello+"Tudo bem por aí?"+status+" Me diz o que tu tá pensando em pedir que eu já te passo o preço."]));}
+ return null;}
 function earlyFlow(raw,q,has,words){
  const qn=q.trim();
  const R=(topic,explain,text)=>memReply(topic,explain,text);
  const byId=id=>ITEMS.find(i=>i.id===id);
+ const socialR=socialFlow(raw,q,has,words);
+ if(socialR!==null)return socialR;
  /* atendente/humano antes de "1 pessoa" virar kit */
  if(has("pessoa de verdade","falar com uma pessoa","falar com pessoa","gente de verdade",
    "atendente","humano","humana","falar com alguem"))
@@ -2629,7 +2732,7 @@ function directFlow(raw,q,has,words){
 function fixTypos(raw){
  const map={calabreza:"calabresa",calabressa:"calabresa",noiti:"noite",noiteee:"noite",
   obrigadoo:"obrigado",obrigadaa:"obrigada",valeu:"valeu",
-  eaii:"eai",entregao:"entregam",qanto:"quanto",qnt:"quanto",quantu:"quanto",
+  eaii:"eai",oii:"oi",oie:"oi",olaa:"olá",opaa:"opa",tchauu:"tchau",valeu:"valeu",entregao:"entregam",qanto:"quanto",qnt:"quanto",quantu:"quanto",
   cartaoo:"cartão",acaí:"açaí",acaii:"açaí",xiss:"xis",dogg:"dog",cocaa:"coca",
   vc:"você",vcs:"vocês",tbm:"também",tb:"também",hj:"hoje",pfv:"por favor",
   simm:"sim",naoo:"não",queroo:"quero",mandaa:"manda",telee:"tele",pixx:"pix",
